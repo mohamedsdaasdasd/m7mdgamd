@@ -1,0 +1,20 @@
+{
+  "name": "cia-discord-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Custom Discord bot and server setup toolkit for the CIA server.",
+  "scripts": {
+    "inspect": "node src/index.js inspect",
+    "setup": "node src/index.js setup",
+    "bot": "node src/index.js bot",
+    "help": "node src/index.js help"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5"
+  }
+}

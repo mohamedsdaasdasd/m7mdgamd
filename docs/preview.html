@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIA — معاينة v2 (ستايل بليد)</title>
+<style>
+  :root{
+    --rail:#1e1f22; --side:#2b2d31; --chat:#313338; --member:#2b2d31;
+    --text:#dbdee1; --bright:#f2f3f5; --muted:#949ba4; --line:#3f4147;
+    --blurple:#5865f2; --gold:#c9a227; --green:#23a55a;
+    --page:#0b0c0f; --card:#15161a; --card-line:#25272e;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:#e6e7ea; background:var(--page);
+    font-family:"Segoe UI","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+    background-image:
+      radial-gradient(900px 500px at 85% -10%, rgba(88,101,242,.18), transparent 60%),
+      radial-gradient(700px 400px at 10% 30%, rgba(201,162,39,.10), transparent 60%);
+    background-attachment:fixed;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 22px 80px}
+
+  .hero{padding:46px 0 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .hero .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;font-weight:700}
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+  .hero h1{margin:10px 0 8px;font-size:clamp(28px,4vw,44px);line-height:1.15;color:#fff;font-weight:800;letter-spacing:-.01em}
+  .hero h1 span{color:var(--gold)}
+  .hero p{margin:0;color:#a3a7b3;max-width:660px;line-height:1.7;font-size:15px}
+  .status-pill{display:inline-flex;align-items:center;gap:8px;background:rgba(201,162,39,.1);border:1px solid rgba(201,162,39,.35);color:#e7c65a;padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .status-pill .pulse{width:7px;height:7px;border-radius:50%;background:#e7c65a;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .nav{position:sticky;top:0;z-index:50;display:flex;gap:4px;padding:10px 0;margin-bottom:18px;
+    background:rgba(11,12,15,.82);backdrop-filter:blur(14px);border-bottom:1px solid #1d1f24;overflow-x:auto}
+  .nav a{padding:8px 14px;border-radius:8px;font-size:13.5px;color:#9aa0ac;font-weight:600;white-space:nowrap;transition:.15s}
+  .nav a:hover{color:#fff;background:#1c1e24}
+  .nav a.active{color:#fff;background:rgba(88,101,242,.18);box-shadow:inset 0 0 0 1px rgba(88,101,242,.35)}
+
+  section{padding-top:44px;scroll-margin-top:70px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px;flex-wrap:wrap}
+  .sec-head h2{margin:0;font-size:23px;color:#fff;font-weight:750;letter-spacing:-.01em}
+  .sec-head .en{font-size:12px;letter-spacing:.16em;color:var(--gold);text-transform:uppercase;font-weight:700}
+  .sec-sub{color:#8f94a1;font-size:14px;margin:0 0 20px;line-height:1.7;max-width:860px}
+
+  /* ================= DISCORD MOCKUP ================= */
+  .discord{
+    display:grid;grid-template-columns:72px 262px minmax(0,1fr) 238px;
+    height:780px;border-radius:14px;overflow:hidden;
+    background:var(--chat);border:1px solid #101115;
+    box-shadow:0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.03) inset;
+    font-family:"gg sans","Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);
+  }
+  .ico{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  .rail{background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px 0;overflow-y:auto}
+  .srv{position:relative;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;flex:0 0 48px;cursor:pointer;transition:.18s}
+  .srv:hover{border-radius:14px}
+  .srv.cia{background:linear-gradient(145deg,#1d2b3a,#0e1620);border:1px solid #2d4358;color:var(--gold)}
+  .srv.cia::before{content:"";position:absolute;right:-12px;top:50%;transform:translateY(-50%);width:4px;height:36px;border-radius:0 4px 4px 0;background:#fff}
+  .srv.alt{background:#222428;color:#b9bdc7;font-weight:700;font-size:16px}
+  .srv.add{background:#222428;color:var(--green);border:1px dashed #2f5c40}
+  .rail .sep{width:32px;height:2px;background:#35373c;border-radius:1px;margin:2px 0}
+  .rail .srv .ico{width:24px;height:24px}
+
+  .sidebar{background:var(--side);display:flex;flex-direction:column;min-width:0}
+  .srv-head{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:700;color:#fff;font-size:15.5px;box-shadow:0 1px 0 rgba(0,0,0,.25);cursor:pointer;flex:0 0 48px}
+  .srv-head:hover{background:#35373c}
+  .srv-head .ico{width:18px;height:18px;color:#c9ccd3}
+  .channels{flex:1;overflow-y:auto;padding:10px 8px}
+  .channels::-webkit-scrollbar,.chat-body::-webkit-scrollbar,.members::-webkit-scrollbar,.rs-main::-webkit-scrollbar{width:8px}
+  .channels::-webkit-scrollbar-thumb,.chat-body::-webkit-scrollbar-thumb,.members::-webkit-scrollbar-thumb,.rs-main::-webkit-scrollbar-thumb{background:#1a1b1e;border-radius:8px}
+  .cat{display:flex;align-items:center;gap:6px;padding:17px 8px 5px;font-size:11px;font-weight:700;color:#949ba4;letter-spacing:.02em;text-transform:uppercase}
+  .cat .ico{width:12px;height:12px;color:#7c818c}
+  .cat .lockico{margin-left:auto;width:13px;height:13px;color:#7c818c}
+  .ch{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:4px;color:#949ba4;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch:hover{background:#35373c;color:#dbdee1}
+  .ch.active{background:#404249;color:#fff}
+  .ch .ico{width:20px;height:20px;color:#80848e}
+  .ch .name{overflow:hidden;text-overflow:ellipsis}
+  .ch .tag{margin-left:auto;font-size:10px;font-weight:700;color:#b5bac1;background:#1e1f22;border-radius:4px;padding:1px 5px}
+  .voice .ico{color:#80848e}
+  .user-bar{height:54px;background:#232428;display:flex;align-items:center;gap:9px;padding:0 9px;flex:0 0 54px}
+  .user-bar .av{width:32px;height:32px;border-radius:50%;background:linear-gradient(140deg,#c9a227,#7a5f10);display:grid;place-items:center;font-weight:800;color:#1a1405;font-size:14px}
+  .user-bar .u-name{font-size:13.5px;font-weight:600;color:#fff;line-height:1.2}
+  .user-bar .u-tag{font-size:11px;color:#949ba4}
+  .user-bar .u-icons{margin-left:auto;display:flex;gap:8px;color:#b5bac1}
+  .user-bar .u-icons .ico{width:17px;height:17px}
+
+  .chat{display:flex;flex-direction:column;min-width:0;background:var(--chat)}
+  .chat-head{height:48px;flex:0 0 48px;display:flex;align-items:center;gap:8px;padding:0 16px;box-shadow:0 1px 0 rgba(0,0,0,.25);z-index:2;background:var(--chat)}
+  .chat-head .ico{color:#80848e;width:22px;height:22px}
+  .chat-head .title{font-weight:700;color:#fff;font-size:15.5px}
+  .chat-head .topic{color:#949ba4;font-size:13px;border-left:1px solid #3f4147;padding-left:10px;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat-head .head-icons{margin-left:auto;display:flex;gap:14px;color:#b5bac1}
+  .chat-head .head-icons .ico{width:19px;height:19px}
+  .chat-body{flex:1;overflow-y:auto;padding:0 16px 30px}
+
+  .welcome{text-align:center;padding:48px 20px 8px}
+  .welcome .big{width:84px;height:84px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;color:var(--gold);
+    background:radial-gradient(circle at 35% 25%,#24384c,#0d151d 70%);border:1px solid #2d4358;box-shadow:0 0 40px rgba(201,162,39,.12)}
+  .welcome .big .ico{width:38px;height:38px}
+  .welcome h1{margin:0 0 6px;font-size:30px;color:#fff;font-weight:800;letter-spacing:-.01em}
+  .welcome .tagline{color:#e7c65a;font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;margin-bottom:10px}
+  .welcome p{margin:0 auto 20px;max-width:540px;color:#b5bac1;line-height:1.65;font-size:14.5px}
+  .welcome .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .btn{border:0;border-radius:4px;padding:9px 16px;font-size:14px;font-weight:600;color:#fff;background:var(--blurple);cursor:pointer;font-family:inherit}
+  .btn.gray{background:#4e5058}
+  .btn:hover{filter:brightness(1.08)}
+
+  .rule-line{display:flex;align-items:center;gap:10px;margin:24px 0 12px;color:#949ba4;font-size:12px;font-weight:600}
+  .rule-line .bar{flex:1;height:1px;background:#3f4147}
+
+  .msg{display:flex;gap:16px;padding:7px 0}
+  .msg .av{width:40px;height:40px;border-radius:50%;flex:0 0 40px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:14px}
+  .msg .body{min-width:0;flex:1}
+  .msg .head{display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap}
+  .msg .author{font-weight:600;font-size:15px}
+  .msg .time{font-size:11.5px;color:#949ba4}
+  .msg .text{color:#dbdee1;font-size:15px;line-height:1.5}
+  .msg .text.small{font-size:14px;color:#b5bac1}
+  .badge{font-size:9.5px;font-weight:800;padding:1px 4px;border-radius:3px;letter-spacing:.02em}
+  .badge.owner{background:#c9a227;color:#1a1405}
+  .badge.bot{background:var(--blurple);color:#fff}
+
+  .grad-text{background:linear-gradient(90deg,#7dd3fc,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text; color:transparent; font-weight:700}
+
+  .embed{background:#2b2d31;border-radius:4px;padding:13px 16px;margin-top:7px;border-left:4px solid var(--gold);max-width:560px}
+  .embed .et{color:#fff;font-weight:700;font-size:14.5px;margin-bottom:5px}
+  .embed .ed{color:#b5bac1;font-size:13.5px;line-height:1.65}
+  .embed .ef{color:#949ba4;font-size:11.5px;margin-top:10px}
+  .reacts{display:flex;gap:6px;margin-top:8px}
+  .react{display:inline-flex;align-items:center;gap:5px;background:#2b2d31;border:1px solid #3f4147;border-radius:7px;padding:2px 7px;font-size:12px;color:#b5bac1}
+
+  .members{background:var(--member);overflow-y:auto;padding:14px 8px}
+  .m-group{font-size:11.5px;font-weight:700;color:#949ba4;text-transform:uppercase;letter-spacing:.03em;padding:10px 8px 4px}
+  .member{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:4px;cursor:pointer}
+  .member:hover{background:#35373c}
+  .member .av{width:32px;height:32px;border-radius:50%;flex:0 0 32px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+  .member .nm{font-size:14px;font-weight:500;color:#dbdee1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+  .member .sub{font-size:11px;color:#949ba4;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .member.offline{opacity:.45}
+
+  .caption{display:flex;gap:10px;align-items:flex-start;color:#8f94a1;font-size:13px;line-height:1.7;margin:14px 4px 0}
+  .caption b{color:#c9a227;font-weight:700}
+
+  /* ================= ROLE SETTINGS MOCKUP ================= */
+  .settings{
+    display:grid;grid-template-columns:230px minmax(0,1fr);
+    background:#1e1f22;border:1px solid #101115;border-radius:14px;overflow:hidden;
+    box-shadow:0 24px 70px rgba(0,0,0,.5);
+    font-family:"gg sans","Segoe UI",Tahoma,Arial,sans-serif;
+  }
+  .rs-side{background:#2b2d31;padding:14px 10px;border-right:1px solid #232428}
+  .rs-side .st{font-size:11px;font-weight:700;color:#949ba4;letter-spacing:.04em;text-transform:uppercase;padding:8px 10px 6px}
+  .rs-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:5px;color:#b5bac1;font-size:13.5px;font-weight:500;cursor:pointer;margin-bottom:1px}
+  .rs-item:hover{background:#35373c;color:#dbdee1}
+  .rs-item.active{background:#404249;color:#fff}
+  .rs-item .ico{width:16px;height:16px;color:#949ba4}
+  .rs-item .on{margin-left:auto;font-size:9px;font-weight:800;color:#5ee08a;background:rgba(35,165,90,.15);border:1px solid rgba(35,165,90,.35);border-radius:3px;padding:1px 4px}
+  .rs-main{background:#313338;padding:20px 22px;min-width:0}
+  .rs-title{display:flex;align-items:center;gap:14px;padding-bottom:14px;border-bottom:1px solid #3f4147}
+  .rs-title h3{margin:0;color:#fff;font-size:19px;font-weight:700}
+  .rs-title .count{color:#949ba4;font-size:13px}
+  .rs-title .search{margin-left:auto;display:flex;align-items:center;gap:6px;background:#1e1f22;border:1px solid #111214;border-radius:5px;padding:6px 10px;color:#949ba4;font-size:12.5px}
+  .rs-title .search .ico{width:14px;height:14px}
+
+  .rl-group{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#949ba4;text-transform:uppercase;padding:16px 8px 5px}
+  .rl{display:grid;grid-template-columns:16px 16px minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:7px 9px;border-radius:5px}
+  .rl:hover{background:#35373c}
+  .rl .grip{color:#4e5058;font-size:12px;letter-spacing:-2px;cursor:grab}
+  .rl .rdot{width:14px;height:14px;border-radius:50%;background:var(--c,#80848e);flex:0 0 14px}
+  .rl .rn{font-size:14px;font-weight:600;color:var(--c,#dbdee1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rl .rn.grad{background:linear-gradient(90deg,#7dd3fc,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .rl .rtag{font-size:8.5px;font-weight:800;letter-spacing:.04em;padding:2px 5px;border-radius:3px;background:#1e1f22;color:#b5bac1;white-space:nowrap}
+  .rl .rtag.admin{background:rgba(201,162,39,.15);color:#e7c65a;border:1px solid rgba(201,162,39,.3)}
+  .rl .rtag.bot{background:rgba(88,101,242,.16);color:#aab4ff;border:1px solid rgba(88,101,242,.35)}
+  .rl .rtag.owner{background:#c9a227;color:#1a1405}
+  .rl .rc{font-size:11.5px;color:#7d8290;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
+
+  .role-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #3f4147;color:#8f94a1;font-size:11.5px}
+  .role-foot .hint2{display:flex;align-items:center;gap:6px}
+
+  /* matrix */
+  .matrix-wrap{overflow-x:auto}
+  .matrix{min-width:680px;display:flex;flex-direction:column;gap:0}
+  .mx-head,.mx-row{display:grid;grid-template-columns:minmax(130px,1.1fr) repeat(7,58px);align-items:center;gap:4px;padding:8px 8px;border-bottom:1px solid #1c1e23}
+  .mx-head{color:#6f7480;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #24262d;text-align:center}
+  .mx-head span:first-child{text-align:right}
+  .mx-row:hover{background:#191b20}
+  .mx-role{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--c,#dbdee1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mx-role .rdot{width:9px;height:9px;border-radius:50%;background:var(--c,#80848e);flex:0 0 9px}
+  .mx-cell{text-align:center;font-size:13px;font-weight:700}
+  .mx-cell.yes{color:#5ee08a}
+  .mx-cell.no{color:#3f434c}
+  .mx-cell.deny{color:#ff7a7a}
+  .mx-cell.all{color:#e7c65a;font-size:10px;letter-spacing:.04em}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;color:#8f94a1;font-size:11.5px;margin-top:12px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+  /* colors / interests */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:900px){.split{grid-template-columns:1fr}}
+  .mini-title{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#7d8290;font-weight:700;margin:0 0 12px}
+  .color-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+  .swatch{background:#1a1c21;border:1px solid #26282f;border-radius:10px;padding:9px;display:flex;align-items:center;gap:8px}
+  .swatch .dot{width:17px;height:17px;border-radius:6px;background:var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
+  .swatch .sn{font-size:12px;font-weight:600;color:#d5d7dc}
+  .interests{display:flex;flex-wrap:wrap;gap:7px}
+  .interest{display:inline-flex;align-items:center;gap:6px;background:#1a1c21;border:1px solid #2a2d35;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;color:#d5d7dc}
+  .interest span{font-size:13px}
+  .interest .idot{width:8px;height:8px;border-radius:50%;background:var(--c,#5865f2);flex:0 0 8px;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+
+  /* ================= BOTS ================= */
+  .bots{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+  .bot{background:#17181d;border:1px solid #24262d;border-radius:14px;padding:16px;position:relative;overflow:hidden;transition:.18s}
+  .bot:hover{transform:translateY(-2px);border-color:#33363f}
+  .bot::after{content:"";position:absolute;inset:auto -30% -60% auto;width:160px;height:160px;background:radial-gradient(circle,color-mix(in srgb,var(--c,#5865f2) 16%,transparent),transparent 70%);pointer-events:none}
+  .bot-top{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+  .bot-av{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(140deg,var(--c,#5865f2),color-mix(in srgb,var(--c,#5865f2) 45%,#000));flex:0 0 38px}
+  .bot-name{font-weight:750;color:#fff;font-size:15px;line-height:1.2}
+  .bot-role{font-size:11.5px;color:#8f94a1;margin-top:2px}
+  .bot p{margin:0 0 10px;font-size:12.5px;line-height:1.6;color:#a6abb7}
+  .bot p b{unicode-bidi:isolate;white-space:nowrap;color:#dbdee1;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chip{font-size:10.5px;color:#b9bdc7;background:#1e2025;border:1px solid #2c2f37;border-radius:4px;padding:2px 6px}
+  .free{position:absolute;top:14px;left:14px;font-size:9px;font-weight:800;letter-spacing:.08em;color:#5ee08a;background:rgba(35,165,90,.12);border:1px solid rgba(35,165,90,.35);padding:2px 6px;border-radius:4px}
+
+  .reject{margin-top:16px;background:rgba(180,60,60,.07);border:1px solid rgba(180,60,60,.25);border-radius:12px;padding:16px 18px}
+  .reject h4{margin:0 0 8px;color:#ff9c9c;font-size:14px}
+  .reject p{margin:0;color:#a9adb8;font-size:13px;line-height:1.8}
+  .reject code{background:#1e1416;color:#e3a3a3;border:1px solid #3a2222;padding:1px 6px;border-radius:4px;font-size:11.5px;font-family:ui-monospace,Consolas,monospace}
+
+  /* ================= ONBOARDING ================= */
+  .onb{display:grid;grid-template-columns:320px 1fr;gap:22px}
+  @media (max-width:820px){.onb{grid-template-columns:1fr}}
+  .phone{background:#15161a;border:1px solid #26282f;border-radius:20px;padding:18px;position:relative}
+  .phone::before{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:52px;height:4px;border-radius:3px;background:#2b2e36}
+  .phone .ph-head{margin:14px 0 16px;text-align:center}
+  .phone .ph-head .ph-icon{width:50px;height:50px;border-radius:14px;background:linear-gradient(145deg,#1d2b3a,#0e1620);border:1px solid #2d4358;display:grid;place-items:center;color:var(--gold);margin:0 auto 10px}
+  .phone .ph-head h4{margin:0;color:#fff;font-size:15px}
+  .phone .ph-head p{margin:3px 0 0;color:#8f94a1;font-size:11.5px}
+  .q{background:#1b1d22;border:1px solid #292c34;border-radius:11px;padding:12px;margin-bottom:10px}
+  .q .qt{font-size:12.5px;font-weight:700;color:#e3e5e9;margin-bottom:9px}
+  .q .opts{display:flex;flex-wrap:wrap;gap:5px}
+  .opt{font-size:11px;color:#b9bdc7;background:#23262d;border:1px solid #30343d;border-radius:6px;padding:4px 8px}
+  .opt.on{background:rgba(88,101,242,.18);border-color:rgba(88,101,242,.55);color:#c3c9ff}
+  .tasks{list-style:none;margin:0;padding:0}
+  .tasks li{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px dashed #212329;font-size:13px;color:#c2c6cf}
+  .tasks li:last-child{border:0}
+  .tasks .box{width:16px;height:16px;border-radius:4px;border:1.5px solid #3a3e48;flex:0 0 16px;display:grid;place-items:center;color:#5ee08a;font-size:10px}
+  .tasks .box.done{background:rgba(35,165,90,.15);border-color:rgba(35,165,90,.5)}
+  .defaults{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .defaults .d{font-size:11.5px;color:#b9bdc7;background:#1e2025;border:1px solid #2c2f37;border-radius:5px;padding:3px 8px;font-family:ui-monospace,Consolas,monospace}
+
+  /* ================= NUMBERS ================= */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat{background:#15161a;border:1px solid #24262d;border-radius:14px;padding:18px}
+  .stat .v{font-size:30px;font-weight:800;color:#fff;line-height:1;letter-spacing:-.02em}
+  .stat .v small{font-size:13px;color:#8f94a1;font-weight:600;margin-right:4px}
+  .stat .l{font-size:12px;color:#9aa0ac;margin-top:8px}
+  .stat .accent{color:var(--gold)}
+
+  .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  @media (max-width:700px){.goals{grid-template-columns:1fr}}
+  .goal{background:#15161a;border:1px solid #24262d;border-radius:14px;padding:16px}
+  .goal .g-t{font-size:12px;color:#8f94a1;margin-bottom:8px}
+  .goal .g-v{display:flex;align-items:baseline;gap:8px;font-weight:800;color:#fff;font-size:20px}
+  .goal .from{color:#6f7480;font-size:12px;font-weight:600;text-decoration:line-through}
+  .goal .to{color:#5ee08a}
+  .goal .g-word{font-size:12px;color:#7d8290;font-weight:600}
+
+  .foot{margin-top:46px;padding-top:20px;border-top:1px solid #1d1f24;color:#6f7480;font-size:12.5px;line-height:1.8;text-align:center}
+  .foot b{color:#c9a227}
+
+  @media (max-width:1080px){
+    .discord{grid-template-columns:72px 230px minmax(0,1fr);}
+    .members{display:none}
+  }
+  @media (max-width:760px){
+    .discord{grid-template-columns:64px 1fr;height:640px}
+    .chat{display:none}
+    .settings{grid-template-columns:1fr}
+    .rs-side{display:none}
+    .mx-head,.mx-row{grid-template-columns:minmax(110px,1fr) repeat(7,44px)}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+  <symbol id="i-mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+  <symbol id="i-forum" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-members" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+</svg>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <div class="kicker"><span class="dot"></span> CIA · The Agency · Blueprint v0.4</div>
+      <h1>ستايل <span>بليد</span> — بهوية CIA</h1>
+      <p>النسخة دي مبنية على اللي شفناه فعليًا في bleed: أقسام casual، أسماء قصيرة، رولز دراماتيكية، وصلاحيات متدرجة. بس الأسماء واللور بتوعنا، ومفيش نظام تلفيل. لسه <b style="color:#e7c65a">تصميم</b> — مفيش أي تغيير في ديسكورد.</p>
+    </div>
+    <div class="status-pill"><span class="pulse"></span> معاينة v0.4 — Read-only</div>
+  </header>
+
+  <nav class="nav" id="nav">
+    <a href="#preview" class="active">معاينة السيرفر</a>
+    <a href="#roles">الرولز والصلاحيات</a>
+    <a href="#bots">البوتات</a>
+    <a href="#onboarding">Onboarding</a>
+    <a href="#numbers">الأرقام</a>
+  </nav>
+
+  <!-- ============ PREVIEW ============ -->
+  <section id="preview">
+    <div class="discord" dir="ltr">
+      <div class="rail">
+        <div class="srv cia" title="CIA"><svg class="ico"><use href="#i-shield"/></svg></div>
+        <div class="sep"></div>
+        <div class="srv alt" title="Gaming Hub">G</div>
+        <div class="srv alt" title="Community">C</div>
+        <div class="srv add" title="Add a server"><svg class="ico"><use href="#i-plus"/></svg></div>
+      </div>
+
+      <div class="sidebar">
+        <div class="srv-head"><span>CIA</span><svg class="ico"><use href="#i-chev"/></svg></div>
+        <div class="channels">
+          <div class="cat"><svg class="ico"><use href="#i-chev"/></svg> Welcome to the Agency.</div>
+          <div class="ch active"><svg class="ico"><use href="#i-hash"/></svg><span class="name">rules</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-mega"/></svg><span class="name">announcements</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">roll-call</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">roles</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">boosters</span></div>
+
+          <div class="cat"><svg class="ico"><use href="#i-chev"/></svg> The Safehouse.</div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">general</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">off-topic</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">media</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">memes</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">suggestions</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">bot-commands</span><span class="tag">BOT</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">night-shift</span></div>
+
+          <div class="cat"><svg class="ico"><use href="#i-chev"/></svg> Operations.</div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">lfg</span><span class="tag">LFG</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">valorant</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">roblox</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">league</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">clips</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-mega"/></svg><span class="name">events</span></div>
+
+          <div class="cat"><svg class="ico"><use href="#i-chev"/></svg> Evidence Locker.</div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">art</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">edits</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">playlist</span></div>
+
+          <div class="cat"><svg class="ico"><use href="#i-chev"/></svg> Need Extraction?</div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">help</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">tickets</span><span class="tag">TICKET</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">reports</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-hash"/></svg><span class="name">partners</span></div>
+
+          <div class="cat"><svg class="ico"><use href="#i-chev"/></svg> Secure Frequencies.</div>
+          <div class="ch voice"><svg class="ico"><use href="#i-volume"/></svg><span class="name">situation-room</span></div>
+          <div class="ch voice"><svg class="ico"><use href="#i-volume"/></svg><span class="name">war-room</span></div>
+          <div class="ch voice"><svg class="ico"><use href="#i-volume"/></svg><span class="name">quiet-room</span></div>
+          <div class="ch voice"><svg class="ico"><use href="#i-volume"/></svg><span class="name">ghost-frequency</span></div>
+          <div class="ch voice"><svg class="ico"><use href="#i-volume"/></svg><span class="name">quran</span></div>
+          <div class="ch voice"><svg class="ico"><use href="#i-volume"/></svg><span class="name">afk</span></div>
+
+          <div class="cat"><svg class="ico"><use href="#i-lock"/></svg> Classified.<svg class="ico lockico"><use href="#i-lock"/></svg></div>
+          <div class="ch"><svg class="ico"><use href="#i-lock"/></svg><span class="name">handler</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-lock"/></svg><span class="name">mod-log</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-lock"/></svg><span class="name">join-leave</span></div>
+          <div class="ch"><svg class="ico"><use href="#i-lock"/></svg><span class="name">ticket-log</span></div>
+        </div>
+        <div class="user-bar">
+          <div class="av">M</div>
+          <div><div class="u-name">Mohamed</div><div class="u-tag">Owner</div></div>
+          <div class="u-icons"><svg class="ico"><use href="#i-bell"/></svg><svg class="ico"><use href="#i-pin"/></svg><svg class="ico"><use href="#i-help"/></svg></div>
+        </div>
+      </div>
+
+      <div class="chat">
+        <div class="chat-head">
+          <svg class="ico"><use href="#i-hash"/></svg>
+          <span class="title">rules</span>
+          <span class="topic">اقرأ القوانين الأول — البداية من هنا</span>
+          <div class="head-icons"><svg class="ico"><use href="#i-bell"/></svg><svg class="ico"><use href="#i-pin"/></svg><svg class="ico"><use href="#i-members"/></svg><svg class="ico"><use href="#i-search"/></svg></div>
+        </div>
+
+        <div class="chat-body">
+          <div class="welcome">
+            <div class="big"><svg class="ico"><use href="#i-shield"/></svg></div>
+            <div class="tagline">Welcome to the Agency</div>
+            <h1>Welcome to CIA</h1>
+            <p>مجتمع أصدقاء وألعاب وسهرات — وكالة استخبارات بس بهزار. اقرأ القوانين، خد رولك، وعرّفنا بنفسك.</p>
+            <div class="btns"><button class="btn">Read the rules</button><button class="btn gray">Pick your roles</button></div>
+          </div>
+
+          <div class="rule-line"><span>اليوم</span><span class="bar"></span></div>
+
+          <div class="msg">
+            <div class="av" style="background:linear-gradient(140deg,#c9a227,#7a5f10);color:#1a1405">O</div>
+            <div class="body">
+              <div class="head"><span class="author" style="color:#c9a227">Overseer</span><span class="badge owner">OWNER</span><span class="time">اليوم 8:00 PM</span></div>
+              <div class="text">البيت اتفتح. نفس المكان، بس المرة دي ليه شكل.</div>
+              <div class="embed">
+                <div class="et">🛰️ Opening Night</div>
+                <div class="ed">خلال الأسبوع هنرتب الأقسام والرولز، ونشغّل التذاكر. <b style="color:#dbdee1">مفيش حد هيتشال.</b> لو عندك فكرة، اكتبها في <span style="color:#8fa9ff">#suggestions</span>.</div>
+                <div class="ef">CIA · Announcements</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="msg">
+            <div class="av" style="background:linear-gradient(140deg,#7dd3fc,#a78bfa,#f472b6)">G</div>
+            <div class="body">
+              <div class="head"><span class="author grad-text">Ghost</span><span class="time">اليوم 8:04 PM</span></div>
+              <div class="text">مين في Valorant النهاردة؟ 🎯</div>
+              <div class="reacts"><span class="react">🔥 12</span><span class="react">🎮 8</span><span class="react">👀 5</span></div>
+            </div>
+          </div>
+
+          <div class="msg">
+            <div class="av" style="background:linear-gradient(140deg,#ec4899,#7c1d4b)">P</div>
+            <div class="body">
+              <div class="head"><span class="author" style="color:#f9a8d4">Patron</span><span class="time">اليوم 8:09 PM</span></div>
+              <div class="text small">أنا هنا للـ Roblox والليل الطويل — مين معايا؟</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="members">
+        <div class="m-group">Command — 8</div>
+        <div class="member"><div class="av" style="background:linear-gradient(140deg,#c9a227,#7a5f10);color:#1a1405">O</div><div><div class="nm">Overseer</div><div class="sub">Owner</div></div></div>
+        <div class="member"><div class="av" style="background:linear-gradient(140deg,#b0b7c3,#666d78);color:#1a1c20">D</div><div><div class="nm">Director</div><div class="sub">Admin</div></div></div>
+        <div class="member"><div class="av" style="background:linear-gradient(140deg,#8b1e3f,#4a0f21)">H</div><div><div class="nm">Handler</div><div class="sub">Moderator</div></div></div>
+        <div class="member"><div class="av" style="background:linear-gradient(140deg,#1f6f6b,#0d3a37)">S</div><div><div class="nm">Special</div><div class="sub">Staff</div></div></div>
+
+        <div class="m-group">Agents — 1,204</div>
+        <div class="member"><div class="av" style="background:linear-gradient(140deg,#dc2626,#7f1010)">G</div><div><div class="nm" style="color:#f87171">Ghost</div><div class="sub">Crimson · Color</div></div></div>
+        <div class="member"><div class="av" style="background:linear-gradient(140deg,#ec4899,#7c1d4b)">P</div><div><div class="nm" style="color:#f9a8d4">Patron</div><div class="sub">Booster</div></div></div>
+        <div class="member"><div class="av" style="background:#3b3d44">A</div><div><div class="nm">Agent</div><div class="sub">Member</div></div></div>
+        <div class="member offline"><div class="av" style="background:#2f3138">N</div><div><div class="nm" style="color:#a78bfa">Night Owl</div><div class="sub">Custom · Offline</div></div></div>
+
+        <div class="m-group">Bots — 7</div>
+        <div class="member"><div class="av" style="background:linear-gradient(140deg,#5865f2,#2b3291)">W</div><div><div class="nm">Wick <span class="badge bot">BOT</span></div><div class="sub">Security</div></div></div>
+        <div class="member"><div class="av" style="background:linear-gradient(140deg,#e11d48,#7c0f27)">Q</div><div><div class="nm">Quark <span class="badge bot">BOT</span></div><div class="sub">Logs & Tickets</div></div></div>
+        <div class="member"><div class="av" style="background:linear-gradient(140deg,#f59e0b,#8a5200)">B</div><div><div class="nm">Boogie <span class="badge bot">BOT</span></div><div class="sub">Music</div></div></div>
+        <div class="member"><div class="av" style="background:linear-gradient(140deg,#8b5cf6,#3b1d7a)">C</div><div><div class="nm">Color-Chan <span class="badge bot">BOT</span></div><div class="sub">Colors</div></div></div>
+      </div>
+    </div>
+
+    <div class="caption">
+      <span>💡</span>
+      <span><b>الفرق في v0.4:</b> شلنا نظام التلفيل والـClearance Levels نهائيًا. الرولز الملونة (12 لون + 8 ألعاب + 6 كوستوم) باختيار حر، ورولز الإدارة بدون ألوان. 38 رول + @everyone، و7 بوتات بدون بوت XP. الثيم لسه خفيف — مفيش لور معقد.</span>
+    </div>
+  </section>
+
+  <!-- ============ ROLES ============ -->
+  <section id="roles">
+    <div class="sec-head"><span class="en">01 · Roles</span><h2>الرولز — 38 رول: ألوان باختيار حر + صلاحيات بدون ألوان</h2></div>
+    <p class="sec-sub">زي bleed في الفكرة: القمة رولز إدارة بدون ألوان، وتحتهم رولز ملونة يختارها العضو بحرية. مفيش Levels ولا XP ولا ترقية تلقائية — الرولز الملونة للشكل، والصلاحيات للستاف فقط.</p>
+
+    <div class="settings" dir="ltr">
+      <div class="rs-side">
+        <div class="st">CIA</div>
+        <div class="rs-item"><svg class="ico"><use href="#i-settings"/></svg> Server Profile</div>
+        <div class="rs-item active"><svg class="ico"><use href="#i-members"/></svg> Manage Roles</div>
+        <div class="rs-item"><svg class="ico"><use href="#i-members"/></svg> Members</div>
+        <div class="rs-item"><svg class="ico"><use href="#i-bell"/></svg> Invites</div>
+        <div class="rs-item"><svg class="ico"><use href="#i-help"/></svg> Integrations</div>
+        <div class="rs-item"><svg class="ico"><use href="#i-shield"/></svg> Safety Setup</div>
+        <div class="rs-item"><svg class="ico"><use href="#i-hash"/></svg> Audit Log</div>
+        <div class="rs-item"><svg class="ico"><use href="#i-shield"/></svg> Onboarding <span class="on">ON</span></div>
+      </div>
+
+      <div class="rs-main">
+        <div class="rs-title">
+          <div><h3>Roles</h3><div class="count">Roles — 38</div></div>
+          <div class="search"><svg class="ico"><use href="#i-search"/></svg> Search Roles</div>
+        </div>
+
+        <div class="rl-group">Chain of Command — colorless</div>
+
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#949ba4"></span><span class="rn" style="--c:#dbdee1">Overseer</span><span class="rtag owner">OWNER</span><span class="rc">1</span></div>
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#949ba4"></span><span class="rn" style="--c:#dbdee1">Director</span><span class="rtag admin">ADMIN</span><span class="rc">2</span></div>
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#949ba4"></span><span class="rn" style="--c:#dbdee1">Station Chief</span><span class="rtag">MANAGE</span><span class="rc">3</span></div>
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#949ba4"></span><span class="rn" style="--c:#dbdee1">Handler</span><span class="rtag">MOD</span><span class="rc">5</span></div>
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#949ba4"></span><span class="rn" style="--c:#dbdee1">Special</span><span class="rtag">STAFF</span><span class="rc">9</span></div>
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#949ba4"></span><span class="rn" style="--c:#dbdee1">Sentinel</span><span class="rtag bot">BOT</span><span class="rc">7</span></div>
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#949ba4"></span><span class="rn" style="--c:#dbdee1">Comms Officer</span><span class="rtag">VOICE</span><span class="rc">4</span></div>
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#949ba4"></span><span class="rn" style="--c:#dbdee1">Verifier</span><span class="rtag">STAFF</span><span class="rc">3</span></div>
+
+        <div class="rl-group">Social</div>
+
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#ec4899"></span><span class="rn" style="--c:#f9a8d4">Patron</span><span class="rtag">BOOSTER</span><span class="rc">21</span></div>
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#7c3aed"></span><span class="rn" style="--c:#c4b5fd">Liaison</span><span class="rtag">PARTNER</span><span class="rc">7</span></div>
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#374151"></span><span class="rn" style="--c:#9ca3af">Detained</span><span class="rtag">MUTED</span><span class="rc">0</span></div>
+
+        <div class="rl-group">Base</div>
+
+        <div class="rl"><span class="grip">⋮⋮</span><span class="rdot" style="--c:#949ba4"></span><span class="rn" style="--c:#dbdee1">Agent</span><span class="rtag">MEMBER</span><span class="rc">8,850</span></div>
+
+        <div class="role-foot">
+          <span class="hint2"><svg class="ico" style="width:14px;height:14px"><use href="#i-lock"/></svg> رولز الإدارة بدون ألوان — والرولز الملونة تحت في الاختيار الحر.</span>
+          <span>38 + @everyone</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>الصلاحيات — رولز الإدارة بدون ألوان</h3>
+      <p class="hint">القمة Administrator، بعدها إدارة السيرفر، ثم مودريشن، ثم Voice Control. الرولز الملونة (12 لون + 8 ألعاب + 6 كوستوم) مالهاش أي صلاحيات — اختيار حر للشكل. في bleed رول <b>Special</b> معاه Administrator — إحنا خفّضناه لأمان أكتر.</p>
+      <div class="matrix-wrap">
+        <div class="matrix" dir="ltr">
+          <div class="mx-head"><span>Role</span><span>Admin</span><span>Server</span><span>Kick/Ban</span><span>Timeout</span><span>Msgs</span><span>Voice</span><span>Social</span></div>
+          <div class="mx-row"><div class="mx-role" style="--c:#dbdee1"><span class="rdot" style="background:#949ba4"></span>Overseer</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div></div>
+          <div class="mx-row"><div class="mx-role" style="--c:#dbdee1"><span class="rdot" style="background:#949ba4"></span>Director</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div><div class="mx-cell all">ALL</div></div>
+          <div class="mx-row"><div class="mx-role" style="--c:#dbdee1"><span class="rdot" style="background:#949ba4"></span>Station Chief</div><div class="mx-cell no">—</div><div class="mx-cell yes">✓</div><div class="mx-cell yes">✓</div><div class="mx-cell yes">✓</div><div class="mx-cell yes">✓</div><div class="mx-cell no">—</div><div class="mx-cell yes">✓</div></div>
+          <div class="mx-row"><div class="mx-role" style="--c:#dbdee1"><span class="rdot" style="background:#949ba4"></span>Handler</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell yes">✓</div><div class="mx-cell yes">✓</div><div class="mx-cell yes">✓</div><div class="mx-cell no">—</div><div class="mx-cell yes">✓</div></div>
+          <div class="mx-row"><div class="mx-role" style="--c:#dbdee1"><span class="rdot" style="background:#949ba4"></span>Special</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell yes">✓</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div></div>
+          <div class="mx-row"><div class="mx-role" style="--c:#dbdee1"><span class="rdot" style="background:#949ba4"></span>Comms Officer</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell yes">✓</div><div class="mx-cell no">—</div></div>
+          <div class="mx-row"><div class="mx-role" style="--c:#f9a8d4"><span class="rdot"></span>Patron</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell yes">✓</div></div>
+          <div class="mx-row"><div class="mx-role" style="--c:#dbdee1"><span class="rdot" style="background:#949ba4"></span>Agent</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div></div>
+          <div class="mx-row"><div class="mx-role" style="--c:#c4b5fd"><span class="rdot" style="background:linear-gradient(135deg,#7dd3fc,#a78bfa,#f472b6)"></span>Colored roles</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div><div class="mx-cell no">—</div></div>
+          <div class="mx-row"><div class="mx-role" style="--c:#9ca3af"><span class="rdot" style="background:#374151"></span>Detained</div><div class="mx-cell deny">✕</div><div class="mx-cell deny">✕</div><div class="mx-cell deny">✕</div><div class="mx-cell deny">✕</div><div class="mx-cell deny">✕</div><div class="mx-cell deny">✕</div><div class="mx-cell deny">✕</div></div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="background:#e7c65a"></i> ALL = Administrator</span>
+        <span><i style="background:#5ee08a"></i> مسموح</span>
+        <span><i style="background:#ff7a7a"></i> ممنوع في كل الرومات</span>
+        <span><i style="background:#3f434c"></i> — = بدون صلاحيات</span>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="panel">
+        <h3>Colors — 12</h3>
+        <p class="hint">زي bleed، ألوان كتير بتتغير من <span style="color:#b9bdc7">#roles</span>. Color-Chan هي المسؤولة — كلها اختيار حر، مفيش ترقية.</p>
+        <div class="color-grid">
+          <div class="swatch"><span class="dot" style="--c:#dc2626"></span><div class="sn">Crimson</div></div>
+          <div class="swatch"><span class="dot" style="--c:#2563eb"></span><div class="sn">Cobalt</div></div>
+          <div class="swatch"><span class="dot" style="--c:#111318"></span><div class="sn">Onyx</div></div>
+          <div class="swatch"><span class="dot" style="--c:#f5f0e1"></span><div class="sn">Ivory</div></div>
+          <div class="swatch"><span class="dot" style="--c:#10b981"></span><div class="sn">Emerald</div></div>
+          <div class="swatch"><span class="dot" style="--c:#f59e0b"></span><div class="sn">Amber</div></div>
+          <div class="swatch"><span class="dot" style="--c:#8b5cf6"></span><div class="sn">Violet</div></div>
+          <div class="swatch"><span class="dot" style="--c:#f43f5e"></span><div class="sn">Rose</div></div>
+          <div class="swatch"><span class="dot" style="--c:#14b8a6"></span><div class="sn">Teal</div></div>
+          <div class="swatch"><span class="dot" style="--c:#d6b26b"></span><div class="sn">Sand</div></div>
+          <div class="swatch"><span class="dot" style="--c:#d946ef"></span><div class="sn">Magenta</div></div>
+          <div class="swatch"><span class="dot" style="--c:#64748b"></span><div class="sn">Slate</div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Games & Custom — 14</h3>
+        <p class="hint">8 ألعاب + 6 رولز هزار/كوستوم. نفس فكرة bleed: تنوع بدون فوضى الـ142 — كلها ملونة وباختيار حر.</p>
+        <div class="interests">
+          <span class="interest" style="--c:#ff4655"><span class="idot"></span><span>🎯</span> VALORANT</span>
+          <span class="interest" style="--c:#e2231a"><span class="idot"></span><span>🟥</span> Roblox</span>
+          <span class="interest" style="--c:#c8aa6e"><span class="idot"></span><span>⚔️</span> League</span>
+          <span class="interest" style="--c:#5b8731"><span class="idot"></span><span>🧱</span> Minecraft</span>
+          <span class="interest" style="--c:#f59e0b"><span class="idot"></span><span>🚗</span> GTA</span>
+          <span class="interest" style="--c:#22c55e"><span class="idot"></span><span>⚽</span> FC</span>
+          <span class="interest" style="--c:#8b5cf6"><span class="idot"></span><span>🏗️</span> Fortnite</span>
+          <span class="interest" style="--c:#94a3b8"><span class="idot"></span><span>🎲</span> Other</span>
+        </div>
+        <p class="hint" style="margin:14px 0 8px">Custom / Fun</p>
+        <div class="interests">
+          <span class="interest" style="--c:#6366f1"><span class="idot"></span><span>🌙</span> Night Owl</span>
+          <span class="interest" style="--c:#ec4899"><span class="idot"></span><span>🕵️</span> Double Agent</span>
+          <span class="interest" style="--c:#a16207"><span class="idot"></span><span>🪤</span> Mole</span>
+          <span class="interest" style="--c:#64748b"><span class="idot"></span><span>💤</span> Sleeper</span>
+          <span class="interest" style="--c:#111318"><span class="idot"></span><span>⬛</span> Redacted</span>
+          <span class="interest" style="--c:#f43f5e"><span class="idot"></span><span>🃏</span> Wildcard</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BOTS ============ -->
+  <section id="bots">
+    <div class="sec-head"><span class="en">02 · Stack</span><h2>البوتات — 7 بس</h2></div>
+    <p class="sec-sub">نفس الستاك النظيف، بدون بوت تلفيل. كلهم Free، وكلهم ليهم سبب.</p>
+
+    <div class="bots">
+      <div class="bot" style="--c:#5865f2"><span class="free">FREE</span>
+        <div class="bot-top"><div class="bot-av">W</div><div><div class="bot-name">Wick</div><div class="bot-role">أمان وحماية</div></div></div>
+        <p>anti-nuke، anti-raid، anti-spam، وتحقق. البوت المسؤول عن الأمان، ولوجز في <b>mod-log</b>.</p>
+        <div class="chips"><span class="chip">Anti-nuke</span><span class="chip">Anti-raid</span><span class="chip">Verification</span><span class="chip">mod-log</span></div>
+      </div>
+
+      <div class="bot" style="--c:#e11d48"><span class="free">FREE</span>
+        <div class="bot-top"><div class="bot-av">Q</div><div><div class="bot-name">Quark</div><div class="bot-role">لوجز · تذاكر · مودريشن</div></div></div>
+        <p>كل اللوجز في مكان واحد، Ticket panel في <b>tickets</b>، ووارنز.</p>
+        <div class="chips"><span class="chip">Logs</span><span class="chip">Tickets</span><span class="chip">AutoMod</span><span class="chip">Warns</span></div>
+      </div>
+
+      <div class="bot" style="--c:#f59e0b"><span class="free">FREE</span>
+        <div class="bot-top"><div class="bot-av">B</div><div><div class="bot-name">Boogie</div><div class="bot-role">موسيقى</div></div></div>
+        <p>موسيقى بجودة عالية، بلاي ليست، و24/7 في <b>ghost-frequency</b>.</p>
+        <div class="chips"><span class="chip">24/7</span><span class="chip">Playlists</span><span class="chip">DJ role</span></div>
+      </div>
+
+      <div class="bot" style="--c:#8b5cf6"><span class="free">FREE</span>
+        <div class="bot-top"><div class="bot-av">C</div><div><div class="bot-name">Color-Chan</div><div class="bot-role">ألوان وتخصيص</div></div></div>
+        <p>12 لون + gradient، والعضو ياخد لونه من <b>roles</b>.</p>
+        <div class="chips"><span class="chip">Colors</span><span class="chip">Gradients</span><span class="chip">Self-assign</span></div>
+      </div>
+
+      <div class="bot" style="--c:#0ea5e9"><span class="free">FREE</span>
+        <div class="bot-top"><div class="bot-av">V</div><div><div class="bot-name">TempVoice</div><div class="bot-role">فويس مؤقت</div></div></div>
+        <p>عضو يعمل رومه الخاص بضغطة، باسمه، وبحد أعضاء. بيتمسح لوحده.</p>
+        <div class="chips"><span class="chip">Join to create</span><span class="chip">Naming</span><span class="chip">User limit</span></div>
+      </div>
+
+      <div class="bot" style="--c:#64748b"><span class="free">FREE</span>
+        <div class="bot-top"><div class="bot-av">S</div><div><div class="bot-name">StickyBot</div><div class="bot-role">رسائل ثابتة</div></div></div>
+        <p>رسالة القوانين بتفضل ظاهرة في <b>rules</b> و<b>bot-commands</b>.</p>
+        <div class="chips"><span class="chip">Sticky</span><span class="chip">Rules</span><span class="chip">Guide</span></div>
+      </div>
+
+      <div class="bot" style="--c:#f43f5e"><span class="free">FREE</span>
+        <div class="bot-top"><div class="bot-av">F</div><div><div class="bot-name">Fizbo</div><div class="bot-role">ألعاب وفعاليات</div></div></div>
+        <p>ألعاب سريعة في <b>lfg</b> — تخمين، trivia، وألعاب جماعية.</p>
+        <div class="chips"><span class="chip">Trivia</span><span class="chip">Mini games</span><span class="chip">Events</span></div>
+      </div>
+    </div>
+
+    <div class="reject">
+      <h4>مش هنستخدم — والسبب</h4>
+      <p><code>Groovy</code> متوقف من 2021. · <code>Tatsu</code> نظام XP/تلفيل — مش هنستخدمه. · <code>InviteLogger</code> متضاف مرتين. · <code>MEE6 + YAGPDB + ProBot + ProSafe + Xenon + Security</code> كلهم بيعملوا نفس الحاجة — هنبقي على واحد أو اتنين. · أي بوت مدفوع: <b style="color:#e3a3a3">مش في الخطة</b>.</p>
+    </div>
+  </section>
+
+  <!-- ============ ONBOARDING ============ -->
+  <section id="onboarding">
+    <div class="sec-head"><span class="en">03 · First 60 seconds</span><h2>Onboarding — أول دقيقة</h2></div>
+    <p class="sec-sub">زي bleed: أسئلة بسيطة، 8 رومات بس، وchecklist. العضو الجديد ميتوهش.</p>
+
+    <div class="onb">
+      <div class="phone">
+        <div class="ph-head">
+          <div class="ph-icon"><svg class="ico"><use href="#i-shield"/></svg></div>
+          <h4>Welcome to CIA</h4><p>3 خطوات وتبقى جوه</p>
+        </div>
+        <div class="q"><div class="qt">جيت هنا عشان إيه؟</div><div class="opts"><span class="opt on">أصدقاء</span><span class="opt">ألعاب</span><span class="opt">فعاليات</span><span class="opt">كله</span></div></div>
+        <div class="q"><div class="qt">بتلعب إيه؟</div><div class="opts"><span class="opt on">VALORANT</span><span class="opt on">Roblox</span><span class="opt">League</span><span class="opt">Minecraft</span><span class="opt">GTA</span><span class="opt">FC</span></div></div>
+        <div class="q"><div class="qt">تحب إشعارات إيه؟</div><div class="opts"><span class="opt on">فعاليات</span><span class="opt">إعلانات</span><span class="opt">جيم نايت</span><span class="opt">ولا حاجة</span></div></div>
+      </div>
+
+      <div>
+        <div class="panel" style="margin-top:0">
+          <h3>Welcome + To-Do</h3>
+          <p class="hint">رسالة الترحيب بتظهر مرة واحدة، ومعاها checklist بسيطة.</p>
+          <div class="embed" style="max-width:none;margin:0 0 16px">
+            <div class="et">Welcome to the Agency 🛰️</div>
+            <div class="ed">اقرأ <b style="color:#dbdee1">#rules</b>، خد رولك من <b style="color:#dbdee1">#roles</b>، وعرّفنا بنفسك في <b style="color:#dbdee1">#roll-call</b>. لو عايز تلعب، ادخل <b style="color:#dbdee1">#lfg</b>.</div>
+            <div class="ef">CIA · Onboarding</div>
+          </div>
+          <ul class="tasks">
+            <li><span class="box done">✓</span> اقرأ القوانين</li>
+            <li><span class="box done">✓</span> خد رولك</li>
+            <li><span class="box"></span> عرّفنا بنفسك في roll-call</li>
+            <li><span class="box"></span> ابدأ جلسة لعب أو ادخل فويس</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <h3>Default Channels — 8</h3>
+          <p class="hint">أول 8 رومات بيشوفهم العضو. الباقي يتفتح بعد ما يختار رولاته.</p>
+          <div class="defaults">
+            <span class="d">#rules</span><span class="d">#announcements</span><span class="d">#roll-call</span><span class="d">#roles</span>
+            <span class="d">#general</span><span class="d">#lfg</span><span class="d">#valorant</span><span class="d">#memes</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ NUMBERS ============ -->
+  <section id="numbers">
+    <div class="sec-head"><span class="en">04 · Scope</span><h2>الأرقام والهدف</h2></div>
+    <p class="sec-sub">31 روم عام + 4 ستاف = 35. 38 رول + @everyone. 7 بوتات. صفر ميزانية. 8,850 عضو هيفضلوا كما هم.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="v">31<small>عام</small></div><div class="l">روم عام (كتابة + فويس)</div></div>
+      <div class="stat"><div class="v">4<small>ستاف</small></div><div class="l">رومات مخفية للإدارة</div></div>
+      <div class="stat"><div class="v">38<small>رول</small></div><div class="l">بالإضافة إلى <bdi>@everyone</bdi></div></div>
+      <div class="stat"><div class="v accent">7</div><div class="l">بوتات Free فقط</div></div>
+      <div class="stat"><div class="v">0<small>$</small></div><div class="l">ميزانية — صفر</div></div>
+    </div>
+
+    <div class="goals">
+      <div class="goal"><div class="g-t">Online %</div><div class="g-v"><span class="from">0.64%</span> <span class="g-word">إلى</span> <span class="to">2%</span></div></div>
+      <div class="goal"><div class="g-t">Messages / day</div><div class="g-v"><span class="from">~10</span> <span class="g-word">إلى</span> <span class="to">80</span></div></div>
+      <div class="goal"><div class="g-t">Voice hours / week</div><div class="g-v"><span class="from">~2</span> <span class="g-word">إلى</span> <span class="to">8</span></div></div>
+    </div>
+
+    <div class="reject" style="background:rgba(88,101,242,.06);border-color:rgba(88,101,242,.25)">
+      <h4 style="color:#aab4ff">ملاحظة مهمة</h4>
+      <p>الـ8,850 عضو هيفضلوا زي ما هما — <b style="color:#dbdee1">مفيش تقليم ولا Kick</b>. الشغل كله على الإحياء والتنظيم. أي تعديل يبدأ بـ Backup ثم Dry-run ثم موافقة صريحة منك.</p>
+    </div>
+  </section>
+
+  <div class="foot">
+    CIA Transformation · Blueprint v0.4 (bleed-inspired, no levels) · <b>معاينة فقط — مفيش أي تغيير في ديسكورد</b><br>
+    أسماء وكالة أصلية — مش منقولة من bleed. الستايل فقط.
+  </div>
+
+</div>
+
+<script>
+  const links = [...document.querySelectorAll('#nav a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  function setActive(){
+    let current = 0;
+    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= 140) current = i; });
+    links.forEach((l, i) => l.classList.toggle('active', i === current));
+  }
+  document.addEventListener('scroll', setActive, { passive: true });
+  window.addEventListener('resize', setActive);
+  setActive();
+</script>
+</body>
+</html>
