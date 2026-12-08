@@ -81,6 +81,7 @@ export function setupTempVoice(client) {
                 PermissionFlagsBits.Connect,
                 PermissionFlagsBits.Speak,
                 PermissionFlagsBits.Stream,
+                PermissionFlagsBits.UseEmbeddedActivities,
                 PermissionFlagsBits.UseVAD,
                 PermissionFlagsBits.UseSoundboard,
                 PermissionFlagsBits.PrioritySpeaker,

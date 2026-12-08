@@ -88,7 +88,7 @@ const PUBLIC_CHAT_CHANNEL_NAMES = new Set([
   'forum-discussion',
 ]);
 
-// Exact 16 base permissions for @everyone from bleed-roles-permissions.md
+// Exact base permissions for @everyone (bleed baseline + Activities)
 const EVERYONE_BASE_PERMS = [
   PermissionFlagsBits.CreateInstantInvite,
   PermissionFlagsBits.AddReactions,
@@ -106,6 +106,7 @@ const EVERYONE_BASE_PERMS = [
   PermissionFlagsBits.UseExternalStickers,
   PermissionFlagsBits.UseExternalSounds,
   PermissionFlagsBits.SendVoiceMessages,
+  PermissionFlagsBits.UseEmbeddedActivities,
 ];
 
 const BOOSTER_PERMS = [
@@ -115,7 +116,6 @@ const BOOSTER_PERMS = [
   PermissionFlagsBits.CreatePublicThreads,
   PermissionFlagsBits.CreatePrivateThreads,
   PermissionFlagsBits.SendMessagesInThreads,
-  PermissionFlagsBits.UseEmbeddedActivities,
   PermissionFlagsBits.UseSoundboard,
 ];
 
@@ -631,8 +631,14 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
       const isCreator = ch.name.includes('Creator') || ch.name.includes('𝐂𝐫𝐞𝐚𝐭𝐨𝐫');
       await ch.permissionOverwrites.edit(
         guild.roles.everyone,
-        { ViewChannel: true, Connect: true, Speak: !isCreator },
-        { reason: 'CIA Setup: bleed-style public/creator voice' }
+        {
+          ViewChannel: true,
+          Connect: true,
+          Speak: !isCreator,
+          Stream: !isCreator,
+          UseEmbeddedActivities: !isCreator,
+        },
+        { reason: 'CIA Setup: bleed-style public/creator voice with Camera & Activities' }
       );
       if (mutedRole) {
         await ch.permissionOverwrites.edit(mutedRole, { Connect: false, Speak: false }, { reason: 'CIA Setup: Muted voice deny' });
