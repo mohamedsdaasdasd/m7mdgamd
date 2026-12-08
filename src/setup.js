@@ -1,5 +1,14 @@
-import { AutoModerationActionType, AutoModerationRuleEventType, AutoModerationRuleTriggerType, ChannelType, PermissionFlagsBits } from 'discord.js';
 import {
+  AutoModerationActionType,
+  AutoModerationRuleEventType,
+  AutoModerationRuleTriggerType,
+  ChannelType,
+  GuildOnboardingMode,
+  GuildOnboardingPromptType,
+  PermissionFlagsBits,
+} from 'discord.js';
+import {
+  AGE_ROLES,
   COLOR_ROLES,
   GAME_ROLES,
   PING_ROLES,
@@ -24,9 +33,15 @@ const BASE_CHANNELS = [
   { name: 'commanding', category: 'chatter', type: ChannelType.GuildText },
   { name: 'fishing', category: 'chatter', type: ChannelType.GuildText },
   { name: 'randoms', category: 'chatter', type: ChannelType.GuildText },
+  { name: 'art', category: 'chatter', type: ChannelType.GuildText },
+  { name: 'streaks', category: 'chatter', type: ChannelType.GuildText },
+  { name: 'suggest', category: 'chatter', type: ChannelType.GuildText },
 
   { name: 'Creator Channel', category: '# - Voice', type: ChannelType.GuildVoice },
   { name: 'control', category: '# - Voice', type: ChannelType.GuildText },
+  { name: 'Eclipse', category: '# - Voice', type: ChannelType.GuildVoice },
+  { name: 'Sinister', category: '# - Voice', type: ChannelType.GuildVoice },
+  { name: 'AFK', category: '# - Voice', type: ChannelType.GuildVoice },
 
   { name: 'support', category: 'help', type: ChannelType.GuildText },
 ];
@@ -51,7 +66,17 @@ const UPPER_ROLE_NAMES = ['Overseer', 'Director', 'Station Chief', 'Handler', 'S
 // Bleed-inspired read-only info channels (members view, cannot send messages or threads)
 const READ_ONLY_CHANNEL_NAMES = new Set(['rules', 'news', 'boost', 'roles', 'control', 'level', 'support']);
 // Public chat channels where @everyone chats, Pic/gif/Crimson get media, Muted is denied, Staff moderates
-const PUBLIC_CHAT_CHANNEL_NAMES = new Set(['talking', 'commanding', 'fishing', 'redacted', 'randoms', 'forum-discussion']);
+const PUBLIC_CHAT_CHANNEL_NAMES = new Set([
+  'talking',
+  'commanding',
+  'fishing',
+  'redacted',
+  'randoms',
+  'art',
+  'streaks',
+  'suggest',
+  'forum-discussion',
+]);
 
 // Exact 16 base permissions for @everyone from bleed-roles-permissions.md
 const EVERYONE_BASE_PERMS = [
@@ -298,6 +323,7 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
       : []),
     { name: 'Shadow Access', color: '#475569', permissions: [], hoist: false, reason: 'إظهار الرومات المخفية بدون تعديل' },
     ...COLOR_ROLES.map((c) => ({ name: c.name, color: c.hex, permissions: [], hoist: false, reason: 'Color Role' })),
+    ...AGE_ROLES.map((a) => ({ name: a.name, color: null, permissions: [], hoist: false, reason: 'Age Role' })),
     ...PING_ROLES.map((r) => ({ name: r.name, color: null, permissions: [], hoist: false, reason: 'Ping Role' })),
     ...GAME_ROLES.map((g) => ({ name: g.name, color: null, permissions: [], hoist: false, reason: 'Game Role' })),
     ...(isTestWipe ? [{ name: 'Members', color: null, permissions: [], hoist: false, reason: 'Base Member Role' }] : []),
@@ -597,6 +623,83 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
   }
 
   await ensureAutoModRules(guild, existingChannels.get('mod-log'), { apply: true });
+
+  // Configure Discord Onboarding (Games, Age, Notifications on join)
+  try {
+    const rulesCh = existingChannels.get('rules');
+    const newsCh = existingChannels.get('news');
+    if (!guild.features.includes('COMMUNITY') && rulesCh && newsCh) {
+      await guild.edit({
+        features: ['COMMUNITY'],
+        rulesChannel: rulesCh.id,
+        publicUpdatesChannel: newsCh.id,
+        reason: 'CIA Setup: enable Community for Onboarding',
+      });
+      console.log('+ Enabled Community Server feature');
+    }
+
+    const defaultChannelNames = ['rules', 'news', 'roles', 'talking', 'commanding', 'randoms', 'support'];
+    const defaultChannels = defaultChannelNames
+      .map((name) => existingChannels.get(name)?.id)
+      .filter(Boolean);
+
+    const gameOptions = GAME_ROLES.map((g) => existingRoles.get(g.name))
+      .filter(Boolean)
+      .map((r) => ({ title: r.name, roles: [r.id] }));
+
+    const ageOptions = AGE_ROLES.map((a) => ({ role: existingRoles.get(a.name), label: a.label }))
+      .filter((x) => x.role)
+      .map((x) => ({ title: x.label, roles: [x.role.id] }));
+
+    const pingOptions = PING_ROLES.map((p) => ({ role: existingRoles.get(p.name), label: p.label }))
+      .filter((x) => x.role)
+      .map((x) => ({ title: x.label, roles: [x.role.id] }));
+
+    const prompts = [];
+    if (gameOptions.length > 0) {
+      prompts.push({
+        title: 'بتلعب إيه؟ (اختار ألعابك)',
+        type: GuildOnboardingPromptType.MultipleChoice,
+        singleSelect: false,
+        required: false,
+        inOnboarding: true,
+        options: gameOptions,
+      });
+    }
+    if (ageOptions.length > 0) {
+      prompts.push({
+        title: 'عمرك كام؟',
+        type: GuildOnboardingPromptType.MultipleChoice,
+        singleSelect: true,
+        required: false,
+        inOnboarding: true,
+        options: ageOptions,
+      });
+    }
+    if (pingOptions.length > 0) {
+      prompts.push({
+        title: 'تحب يوصلك إشعارات إيه؟',
+        type: GuildOnboardingPromptType.MultipleChoice,
+        singleSelect: false,
+        required: false,
+        inOnboarding: true,
+        options: pingOptions,
+      });
+    }
+
+    if (defaultChannels.length >= 7 && prompts.length > 0) {
+      await guild.editOnboarding({
+        enabled: true,
+        mode: GuildOnboardingMode.OnboardingDefault,
+        defaultChannels,
+        prompts,
+        reason: 'CIA Setup: bleed-style Onboarding questions (Games, Age, Pings)',
+      });
+      console.log('+ Configured Discord Onboarding (Games, Age, Pings + 7 default channels)');
+    }
+  } catch (err) {
+    console.warn(`! Onboarding setup note: ${err.message}`);
+  }
 
   // Post interactive panels on fresh test server
   if (isTestWipe) {

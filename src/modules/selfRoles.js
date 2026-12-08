@@ -30,13 +30,23 @@ export const PING_ROLES = [
   { name: 'Revive Ping', label: 'إحياء الشات' },
 ];
 
+export const AGE_ROLES = [
+  { name: '13-15', label: '13 - 15 سنة' },
+  { name: '16-17', label: '16 - 17 سنة' },
+  { name: '18+', label: '18+ سنة' },
+];
+
 export const GAME_ROLES = [
   { name: 'VALORANT', label: 'VALORANT' },
   { name: 'Roblox', label: 'Roblox' },
-  { name: 'League', label: 'League of Legends' },
+  { name: 'League of Legends', label: 'League of Legends' },
   { name: 'Minecraft', label: 'Minecraft' },
-  { name: 'GTA', label: 'GTA' },
+  { name: 'GTA V', label: 'GTA V' },
   { name: 'Fortnite', label: 'Fortnite' },
+  { name: 'Brawlhalla', label: 'Brawlhalla' },
+  { name: 'Genshin Impact', label: 'Genshin Impact' },
+  { name: 'Osu', label: 'Osu' },
+  { name: 'Other Games', label: 'Other Games' },
 ];
 
 export function buildColorsPanelPayload() {
@@ -61,8 +71,8 @@ export function buildColorsPanelPayload() {
 
 export function buildRolesPanelPayload() {
   const embed = new EmbedBuilder()
-    .setTitle('اختيار الرولز والإشعارات')
-    .setDescription('اضغط على الأزرار أو اختر من القائمة لتفعيل أو إلغاء أي رول.')
+    .setTitle('اختيار الرولز والعمر والألعاب')
+    .setDescription('اختر فئتك العمرية، ألعابك المفضلة، وإشعارات السيرفر من القوائم والأزرار بالأسفل:')
     .setColor(0x10b981);
 
   const pingRow = new ActionRowBuilder().addComponents(
@@ -74,6 +84,11 @@ export function buildRolesPanelPayload() {
     )
   );
 
+  const ageMenu = new StringSelectMenuBuilder()
+    .setCustomId('cia:age_select')
+    .setPlaceholder('اختر عمرك...')
+    .addOptions(AGE_ROLES.map((a) => ({ label: a.label, value: a.name })));
+
   const gameMenu = new StringSelectMenuBuilder()
     .setCustomId('cia:game_select')
     .setPlaceholder('اختر ألعابك المفضلة...')
@@ -81,7 +96,14 @@ export function buildRolesPanelPayload() {
     .setMaxValues(GAME_ROLES.length)
     .addOptions(GAME_ROLES.map((g) => ({ label: g.label, value: g.name })));
 
-  return { embeds: [embed], components: [pingRow, new ActionRowBuilder().addComponents(gameMenu)] };
+  return {
+    embeds: [embed],
+    components: [
+      pingRow,
+      new ActionRowBuilder().addComponents(ageMenu),
+      new ActionRowBuilder().addComponents(gameMenu),
+    ],
+  };
 }
 
 export const selfRoleCommand = {
@@ -146,6 +168,20 @@ export function setupSelfRoles(client) {
         }
         await interaction.member.roles.add(role);
         return interaction.reply({ content: `تم تفعيل رول **${role.name}**.`, ephemeral: true });
+      }
+
+      if (interaction.isStringSelectMenu() && interaction.customId === 'cia:age_select') {
+        const choice = interaction.values[0];
+        const ageNames = new Set(AGE_ROLES.map((a) => a.name));
+        const toRemove = interaction.member.roles.cache.filter((r) => ageNames.has(r.name));
+        if (toRemove.size > 0) await interaction.member.roles.remove(toRemove);
+
+        const role = interaction.guild.roles.cache.find((r) => r.name === choice);
+        if (!role) {
+          return interaction.reply({ content: `الرول \`${choice}\` غير موجود بعد في السيرفر.`, ephemeral: true });
+        }
+        await interaction.member.roles.add(role);
+        return interaction.reply({ content: `تم تحديد فئتك العمرية: **${role.name}**.`, ephemeral: true });
       }
 
       if (interaction.isStringSelectMenu() && interaction.customId === 'cia:game_select') {
