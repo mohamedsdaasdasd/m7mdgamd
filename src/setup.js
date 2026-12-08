@@ -60,7 +60,17 @@ const MISSING_CHANNELS_CIA = [
   { name: 'roles', category: '──── ୨୧ ────', type: ChannelType.GuildText },
 ];
 
-const LOG_CHANNELS = ['message-log', 'voice-log', 'member-log', 'mod-log', 'server-log', 'ticket-log'];
+const LOG_CHANNELS = ['message-log', 'voice-log', 'member-log', 'mod-log', 'server-log', 'ticket-log', 'automod'];
+// Map existing ProBot log channels on CIA to clean names (no deletion!)
+const PROBOT_LOG_RENAME_MAP = [
+  { match: '𝒑𝒓𝒐𝒅𝒆𝒍𝒆𝒕𝒆', target: 'message-log' },
+  { match: '𝗣𝗿𝗼𝗝𝗼𝗶𝗻-𝗗𝗶𝘀𝗰𝗼𝗻𝗻𝗰𝗲𝘁-𝗩𝗼𝗶𝗰𝗲', target: 'voice-log' },
+  { match: '𝒑𝒓𝒐𝗝𝗼𝗶𝗻-𝒍𝒆𝗳𝒕', target: 'member-log' },
+  { match: 'ᴘʀᴏʙᴀɴ-ᴜɴʙᴀɴ', target: 'mod-log' },
+  { match: '𝗣𝗿𝗼𝗨𝗽𝗱𝗮𝘁𝗲𝗥𝗼𝗹𝗲', target: 'server-log' },
+  { match: '𝗣𝗿𝗼𝗗𝗲𝗹𝗲𝘁𝗲𝗥𝗼𝗹𝗲', target: 'ticket-log' },
+  { match: '𝒑𝒓𝒐logs', target: 'automod' },
+];
 // Upper/staff roles ONLY (Emperor & KinGs are completely untouched/excluded)
 const UPPER_ROLE_NAMES = ['Overseer', 'Director', 'Station Chief', 'Handler', 'Special', 'Moderator'];
 
@@ -332,7 +342,11 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
   const rolesToCreate = desiredRoles.filter((r) => !existingRoles.has(r.name));
   const channelsSource = isTestWipe ? [...BASE_CHANNELS, ...PRIVATE_CHANNELS] : MISSING_CHANNELS_CIA;
   const channelsToCreate = channelsSource.filter((c) => !existingChannels.has(c.name));
-  const logsToCreate = LOG_CHANNELS.filter((name) => !existingChannels.has(name));
+  const logsToRename = !isTestWipe
+    ? PROBOT_LOG_RENAME_MAP.filter((m) => existingChannels.has(m.match) && !existingChannels.has(m.target))
+    : [];
+  const plannedTargetNames = new Set(logsToRename.map((m) => m.target));
+  const logsToCreate = LOG_CHANNELS.filter((name) => !existingChannels.has(name) && !plannedTargetNames.has(name));
 
   const readOnlyTargets = [...guild.channels.cache.values()].filter(
     (ch) => ch.isTextBased() && READ_ONLY_CHANNEL_NAMES.has(ch.name)
@@ -351,12 +365,15 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
   console.log(`[setup] Mode: ${apply ? 'APPLY (LIVE CHANGES)' : 'DRY-RUN (NO CHANGES)'}`);
   console.log(`[setup] Roles to create (${rolesToCreate.length}): ${rolesToCreate.map((r) => r.name).join(', ') || 'None'}`);
   console.log(`[setup] Missing channels to create (${channelsToCreate.length}): ${channelsToCreate.map((c) => c.name).join(', ') || 'None'}`);
+  console.log(
+    `[setup] ProBot logs to rename (${logsToRename.length}): ${logsToRename.map((m) => `${m.match} -> ${m.target}`).join(', ') || 'None'}`
+  );
   console.log(`[setup] Log channels to create (${logsToCreate.length}): ${logsToCreate.join(', ') || 'None'}`);
   console.log(`[setup] Read-only channel overwrites (${readOnlyTargets.length}): ${readOnlyTargets.map((c) => c.name).join(', ') || 'None'}`);
   console.log(`[setup] Muted deny overwrites (${publicChatTargets.length}): ${publicChatTargets.map((c) => c.name).join(', ') || 'None'}`);
   console.log(`[setup] Hidden channels for Shadow Access (${hiddenTargets.length}): ${hiddenTargets.map((c) => c.name).join(', ') || 'None'}`);
 
-  await ensureAutoModRules(guild, existingChannels.get('mod-log'), { apply: false });
+  await ensureAutoModRules(guild, existingChannels.get('automod') ?? existingChannels.get('mod-log'), { apply: false });
 
   if (!apply) {
     console.log('');
@@ -475,12 +492,17 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
   const logCategory = [...guild.channels.cache.values()].find(
     (c) => c.type === ChannelType.GuildCategory && c.name === 'Server Log'
   );
+  const probotRole = [...existingRoles.values()].find((r) => r.name.includes('ProBot'));
   const logOverwrites = [
     { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
     { id: guild.members.me.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
+    ...(probotRole
+      ? [{ id: probotRole.id, deny: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] }]
+      : []),
     ...upperRoles.map((r) => ({
       id: r.id,
       allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory],
+      deny: [PermissionFlagsBits.SendMessages],
     })),
     ...(shadowRole
       ? [
@@ -495,6 +517,26 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
         ]
       : []),
   ];
+
+  // Rename existing ProBot log channels on CIA (never delete!) and apply clean log overwrites
+  for (const m of logsToRename) {
+    const ch = existingChannels.get(m.match);
+    if (!ch) continue;
+    await ch.setName(m.target, 'CIA Setup: repurpose ProBot log channel for CIA Architect');
+    await ch.permissionOverwrites.set(logOverwrites, 'CIA Setup: bleed-style log visibility + block ProBot');
+    existingChannels.delete(m.match);
+    existingChannels.set(m.target, ch);
+    console.log(`~ Renamed log channel: ${m.match} -> #${m.target}`);
+  }
+
+  // Ensure any remaining channels in Server Log also block ProBot
+  if (logCategory && probotRole) {
+    await logCategory.permissionOverwrites.edit(
+      probotRole,
+      { ViewChannel: false, SendMessages: false },
+      { reason: 'CIA Setup: stop ProBot from managing Server Log' }
+    );
+  }
 
   for (const logName of logsToCreate) {
     const created = await guild.channels.create({
@@ -622,7 +664,7 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
     }
   }
 
-  await ensureAutoModRules(guild, existingChannels.get('mod-log'), { apply: true });
+  await ensureAutoModRules(guild, existingChannels.get('automod') ?? existingChannels.get('mod-log'), { apply: true });
 
   // Configure Discord Onboarding (Games, Age, Notifications on join)
   try {
@@ -701,20 +743,30 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
     console.warn(`! Onboarding setup note: ${err.message}`);
   }
 
-  // Post interactive panels on fresh test server
-  if (isTestWipe) {
-    const rulesCh = existingChannels.get('rules');
-    const rolesCh = existingChannels.get('roles');
-    const supportCh = existingChannels.get('support');
-    const controlCh = existingChannels.get('control');
+  // Post interactive panels (on fresh test server or when applying to CIA)
+  const rulesCh = existingChannels.get('rules');
+  const rolesCh = existingChannels.get('roles');
+  const supportCh = existingChannels.get('support');
+  const controlCh = existingChannels.get('control');
 
+  if (isTestWipe) {
     if (rulesCh?.isTextBased()) await rulesCh.send(buildRulesPanelPayload());
-    if (rolesCh?.isTextBased()) {
-      await rolesCh.send(buildColorsPanelPayload());
-    }
+    if (rolesCh?.isTextBased()) await rolesCh.send(buildColorsPanelPayload());
     if (supportCh?.isTextBased()) await supportCh.send(buildTicketPanelPayload());
     if (controlCh?.isTextBased()) await controlCh.send(buildVoicePanelPayload());
     console.log('[setup] Posted panels in #rules, #roles (colors only), #support, #control');
+  } else {
+    // On CIA: post panels only if the channel has no messages from CIA Architect yet
+    const ensurePanel = async (ch, payload) => {
+      if (!ch?.isTextBased()) return;
+      const recent = await ch.messages.fetch({ limit: 10 }).catch(() => null);
+      const alreadyPosted = recent?.some((m) => m.author.id === guild.client.user.id);
+      if (!alreadyPosted) await ch.send(payload);
+    };
+    await ensurePanel(rolesCh, buildColorsPanelPayload());
+    await ensurePanel(supportCh, buildTicketPanelPayload());
+    await ensurePanel(controlCh, buildVoicePanelPayload());
+    console.log('[setup] Ensured interactive panels in #roles, #support, #control (use /panel-rules for #rules)');
   }
 
   console.log('[setup] Done!');
