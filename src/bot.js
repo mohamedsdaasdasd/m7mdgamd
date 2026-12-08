@@ -68,14 +68,14 @@ export async function startBot() {
     }
   });
 
-  console.log(`[bot] CIA Architect is online as ${client.user.tag}`);
+  console.log(`[bot] Rukia is online as ${client.user.tag}`);
 
   if (process.env.PORT) {
     const port = Number.parseInt(process.env.PORT, 10) || 3000;
     http
       .createServer((_req, res) => {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
-        res.end('CIA Architect is running');
+        res.end('Rukia is running');
       })
       .listen(port, () => console.log(`[health] listening on port ${port}`));
   }
