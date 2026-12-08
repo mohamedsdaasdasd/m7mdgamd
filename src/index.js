@@ -4,6 +4,7 @@ import { connect } from './discord.js';
 import { runInspect } from './inspect.js';
 import { startBot } from './bot.js';
 import { runSetup } from './setup.js';
+import { runPolish } from './polish.js';
 
 const USAGE = `
 CIA Discord Bot & Server Toolkit
@@ -42,6 +43,19 @@ async function main() {
         client = await connect({ members: false });
         const guild = await client.guilds.fetch(config.guildId);
         await runSetup(guild, { apply, wipeTest });
+      } finally {
+        client?.destroy();
+      }
+      break;
+    }
+
+    case 'polish': {
+      requireEnv(['token', 'guildId']);
+      let client;
+      try {
+        client = await connect({ members: false });
+        const guild = await client.guilds.fetch(config.guildId);
+        await runPolish(guild);
       } finally {
         client?.destroy();
       }
