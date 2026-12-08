@@ -1,4 +1,4 @@
-import { PermissionFlagsBits } from 'discord.js';
+import { ChannelType, PermissionFlagsBits } from 'discord.js';
 import { COLOR_ROLES } from './modules/selfRoles.js';
 import { buildRulesPanelPayload } from './commands/rules.js';
 
@@ -10,6 +10,8 @@ const RENAME_CHANNELS = [
   { from: 'Ministry of War', to: 'Black Vault' },
   { from: '𝗣𝗿𝗼𝗠𝘂𝘁𝗲𝗗𝗲𝗮𝗳𝗲𝗻', to: 'admin-log' },
 ];
+
+const DOD_NEW_VOICE_CHANNELS = ['Briefing Room', 'Operations', 'Eclipse', 'Sinister'];
 
 export async function runPolish(guild) {
   await guild.channels.fetch();
@@ -23,75 +25,115 @@ export async function runPolish(guild) {
     const ch = channelsByName.get(item.from);
     if (ch && !channelsByName.has(item.to)) {
       await ch.setName(item.to, 'CIA Polish: clean channel names');
+      channelsByName.delete(item.from);
+      channelsByName.set(item.to, ch);
       console.log(`~ Renamed channel: ${item.from} -> ${item.to}`);
     }
   }
 
-  // 2. Fix Role Hierarchy: place Staff (Overseer..Verifier), Shadow Access, Crimson, and 12 Colors ABOVE Members
-  const membersRole = rolesByName.get('Members');
-  const meHighest = guild.members.me.roles.highest.position;
-  if (membersRole) {
-    const orderedAboveMembers = [
-      'Overseer',
-      'Director',
-      'Station Chief',
-      'Handler',
-      'Special',
-      'Moderator',
-      'Voice Control',
-      'Verifier',
-      'Shadow Access',
-      'Crimson',
-      ...COLOR_ROLES.map((c) => c.name),
-      'Pic',
-      'gif',
-    ]
-      .map((name) => rolesByName.get(name))
-      .filter((r) => r && r.position < meHighest);
-
-    let pos = Math.max(membersRole.position + orderedAboveMembers.length, meHighest - 1);
-    const updates = [];
-    for (const r of orderedAboveMembers) {
-      if (pos <= membersRole.position) pos = membersRole.position + 1;
-      updates.push({ role: r.id, position: pos });
-      pos -= 1;
+  // 2. Add voice rooms to "department of defense" if missing
+  const dodCat = [...guild.channels.cache.values()].find(
+    (c) => c.type === ChannelType.GuildCategory && c.name.toLowerCase() === 'department of defense'
+  );
+  const mutedRole = rolesByName.get('Muted');
+  const voiceCtrlRole = rolesByName.get('Voice Control');
+  if (dodCat) {
+    for (const vName of DOD_NEW_VOICE_CHANNELS) {
+      if (channelsByName.has(vName)) continue;
+      const overwrites = [
+        {
+          id: guild.roles.everyone.id,
+          allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak],
+        },
+        ...(mutedRole
+          ? [{ id: mutedRole.id, deny: [PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] }]
+          : []),
+        ...(voiceCtrlRole
+          ? [
+              {
+                id: voiceCtrlRole.id,
+                allow: [
+                  PermissionFlagsBits.MuteMembers,
+                  PermissionFlagsBits.DeafenMembers,
+                  PermissionFlagsBits.MoveMembers,
+                ],
+              },
+            ]
+          : []),
+      ];
+      const created = await guild.channels.create({
+        name: vName,
+        type: ChannelType.GuildVoice,
+        parent: dodCat.id,
+        permissionOverwrites: overwrites,
+        reason: 'CIA Polish: add voice channels to department of defense',
+      });
+      channelsByName.set(created.name, created);
+      console.log(`+ Created voice channel in [department of defense]: ${created.name}`);
     }
+  }
 
-    // Use setPositions safely
-    if (updates.length > 0) {
-      try {
-        await guild.roles.setPositions(updates);
-        console.log(`~ Repositioned ${updates.length} roles above Members`);
-      } catch (err) {
-        console.warn(`! Role reposition note: ${err.message}`);
+  // 3. Position Staff (Overseer..Verifier), Shadow Access, Crimson, and 12 Colors BELOW Emperor & ABOVE Members
+  const emperorRole = rolesByName.get('Emperor');
+  const orderedBelowEmperor = [
+    'Overseer',
+    'Director',
+    'Station Chief',
+    'Handler',
+    'Special',
+    'Moderator',
+    'Voice Control',
+    'Verifier',
+    'Shadow Access',
+    'Crimson',
+    ...COLOR_ROLES.map((c) => c.name),
+    'Pic',
+    'gif',
+  ];
+
+  // Move from bottom up right below Emperor (or above Members)
+  if (emperorRole) {
+    let moved = 0;
+    for (const name of [...orderedBelowEmperor].reverse()) {
+      const role = rolesByName.get(name);
+      if (!role || !role.editable) continue;
+      await guild.roles.fetch();
+      const freshEmperor = guild.roles.cache.get(emperorRole.id);
+      const targetPos = Math.max(1, freshEmperor.position - 1);
+      if (role.position !== targetPos) {
+        await role.setPosition(targetPos, { reason: 'CIA Polish: place staff & colors below Emperor' }).catch((err) => {
+          console.warn(`! Could not move ${name}: ${err.message}`);
+        });
+        moved += 1;
       }
     }
+    console.log(`~ Repositioned ${moved} roles cleanly below Emperor`);
   }
 
-  // 3. Update #rules with the new Arabic Rules + Channel Guide
+  // 4. Deny ProBot ✨ on all categories & channels (takes full effect once Administrator is unchecked on ProBot role)
+  const probotRole = [...rolesByName.values()].find((r) => r.name.includes('ProBot'));
+  if (probotRole) {
+    let blocked = 0;
+    for (const ch of guild.channels.cache.values()) {
+      await ch.permissionOverwrites
+        .edit(probotRole, { ViewChannel: false, SendMessages: false }, { reason: 'CIA Polish: disable ProBot in channels' })
+        .then(() => {
+          blocked += 1;
+        })
+        .catch(() => {});
+    }
+    console.log(`~ Denied ProBot ✨ across ${blocked} channels/categories`);
+  }
+
+  // 5. Refresh #rules if not already posted by us
   const rulesCh = guild.channels.cache.find((c) => c.isTextBased() && c.name === 'rules');
   if (rulesCh) {
-    const fetched = await rulesCh.messages.fetch({ limit: 50 }).catch(() => null);
-    if (fetched && fetched.size > 0) {
-      await rulesCh.bulkDelete(fetched, true).catch(async () => {
-        for (const msg of fetched.values()) {
-          await msg.delete().catch(() => {});
-        }
-      });
+    const recent = await rulesCh.messages.fetch({ limit: 5 }).catch(() => null);
+    const hasOurRules = recent?.some((m) => m.author.id === guild.client.user.id);
+    if (!hasOurRules) {
+      await rulesCh.send(buildRulesPanelPayload());
+      console.log('~ Posted #rules');
     }
-    await rulesCh.send(buildRulesPanelPayload());
-    console.log('~ Updated #rules with new Arabic Rules & Channel Guide');
-  }
-
-  // 4. Set clean Server Description if empty
-  if (!guild.description) {
-    await guild
-      .edit({
-        description: 'مجتمع CIA — أصدقاء، ألعاب، سهرات، وفعاليات يومية بأجواء منظمة وممتعة.',
-        reason: 'CIA Polish: set server description',
-      })
-      .then(() => console.log('~ Set server description'))
-      .catch((err) => console.warn(`! Description note: ${err.message}`));
   }
 
   console.log('[polish] Done!');
