@@ -9,14 +9,23 @@
 
 ## 1) هيكل الرولز والصلاحيات (مستوحى من `bleed` مع إصلاح أخطاء الأمان)
 
-- **القيادة والحماية:**
-  - `Emperor` — `Administrator` (أعلى رتبة).
-  - `KinGs` — صلاحيات إدارة يومية وحماية (`ManageServer`, `ManageChannels`, `ManageMessages`, `ManageThreads`, `Kick/Ban/Timeout`, `Mute/Deafen/Move`, `ViewAuditLog`) **بدون `Administrator`** (عكس `bleed` اللي وزع `Admin` على 10 رتب).
-  - `Close Friends` — رتبة أصدقاء (بدون صلاحيات إدارية).
-- **البوسترز:**
-  - `Crimson` — صلاحيات البوستر في `bleed` (`CreateInstantInvite`, `ChangeNickname`, `EmbedLinks`, `AttachFiles`, `UseExternalEmojis/Stickers`, `AddReactions`, `SendVoiceMessages`, `UseSoundboard`).
-- **الرومات المخفية:**
-  - `Shadow Access` — **0 صلاحيات عامة**؛ يأخذ Overwrite على الرومات المخفية فقط (الكتابية: رؤية وقراءة وكتابة، الصوتية: رؤية ودخول وكلام، بدون أي تعديل/حذف).
+- **القيادة والإدارة (8 رتب بدون ألوان — نفس تدرج وصلاحيات `bleed` بأمان أعلى):**
+  - `Overseer` — `Administrator` (القيادة العليا).
+  - `Director` — `Administrator` (نائب القيادة).
+  - `Station Chief` — إدارة كاملة بدون Admin (`ManageGuild`, `ManageChannels`, `ManageRoles`, `ManageWebhooks`, `ManageMessages`, `ManageThreads`, `ManageEvents`, `ManageExpressions`, `ManageNicknames`, `Kick/Ban/Timeout`, `Mute/Deafen/Move`, `PinMessages`, `BypassSlowmode`, `ViewAuditLog`, `MentionEveryone`, `SendPolls`).
+  - `Handler` — كبير المشرفين (نفس حزمة `Eternals` في `bleed`: `Kick/Ban/Timeout`, `ManageMessages/Threads/Nicknames/Events/Expressions`, `Mute/Deafen/Move`, `PinMessages`, `BypassSlowmode`, `ViewAuditLog`).
+  - `Special` — ستاف موثوق (نفس حزمة `Primals` في `bleed` بدون Admin: `Kick/Timeout`, `ManageMessages/Threads/Nicknames`, `Mute/Deafen/Move`, `PinMessages`, `BypassSlowmode`).
+  - `Moderator` — مشرف (نفس حزمة `Mortals` في `bleed`: `Timeout`, `ManageMessages/Threads/Nicknames`, `Mute/Deafen/Move`, `PinMessages`, `BypassSlowmode`).
+  - `Voice Control` — إدارة الصوت فقط (نفس `voice control` في `bleed`: `Stream`, `Speak`, `Mute/Deafen/Move`, `Soundboard`).
+  - `Verifier` — التحقق وإدارة الأسماء (`ManageNicknames`).
+- **`@everyone`:** مضبوط على الـ **16 صلاحية الأساسية** بتاعة `bleed` (بدون `EmbedLinks` و`AttachFiles` — اللي بياخدهم `Pic` و`gif` و`Crimson` والستاف).
+- **رتب محمية لا تُمس (مستبعدة تماماً من الإدارة والتعديل):**
+  - `Emperor` و `KinGs` — رتب خاصة محمية، لا نلمس صلاحياتها ولا نضيفها للوجز أو التذاكر.
+  - `Close Friends` — رتبة أصدقاء (لا تُمس).
+- **الوصول والميديا والبوسترز:**
+  - `Crimson` — صلاحيات البوستر الـ 20 في `bleed`.
+  - `Pic` (`AttachFiles`) و `gif` (`EmbedLinks`) — صلاحيات الميديا والروابط زي `bleed`.
+  - `Shadow Access` — **0 صلاحيات عامة**؛ يفتح الرومات المخفية فقط (كتابة ودخول بدون تعديل/حذف).
 - **العضو الأساسي والعقاب:**
   - `Members` — الرتبة الأساسية للعضو الجديد (0 صلاحيات إضافية، يعتمد على `@everyone` و Overwrites القنوات).
   - `Muted` — **0 صلاحيات** (مثل `jailed/Muted` في `bleed`) + Overwrites منع في القنوات العامة.

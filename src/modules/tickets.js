@@ -51,7 +51,7 @@ export function setupTickets(client) {
       );
 
       const staffRoles = interaction.guild.roles.cache.filter((r) =>
-        ['Emperor', 'KinGs', 'Station Chief', 'Handler', 'Director', 'Overseer'].includes(r.name)
+        ['Overseer', 'Director', 'Station Chief', 'Handler', 'Special', 'Moderator'].includes(r.name)
       );
 
       const overwrites = [

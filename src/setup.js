@@ -45,37 +45,144 @@ const MISSING_CHANNELS_CIA = [
 ];
 
 const LOG_CHANNELS = ['message-log', 'voice-log', 'member-log', 'mod-log', 'server-log', 'ticket-log'];
-const UPPER_ROLE_NAMES = ['Emperor', 'KinGs'];
+// Upper/staff roles ONLY (Emperor & KinGs are completely untouched/excluded)
+const UPPER_ROLE_NAMES = ['Overseer', 'Director', 'Station Chief', 'Handler', 'Special', 'Moderator'];
 
-// Bleed-inspired read-only info channels (members view, cannot send messages)
-const READ_ONLY_CHANNEL_NAMES = new Set(['rules', 'news', 'boost', 'roles', 'control', 'level']);
-// Public chat channels where Muted role is explicitly denied send/react/speak
-const PUBLIC_CHAT_CHANNEL_NAMES = new Set(['talking', 'commanding', 'fishing', 'redacted', 'randoms', 'support', 'forum-discussion']);
+// Bleed-inspired read-only info channels (members view, cannot send messages or threads)
+const READ_ONLY_CHANNEL_NAMES = new Set(['rules', 'news', 'boost', 'roles', 'control', 'level', 'support']);
+// Public chat channels where @everyone chats, Pic/gif/Crimson get media, Muted is denied, Staff moderates
+const PUBLIC_CHAT_CHANNEL_NAMES = new Set(['talking', 'commanding', 'fishing', 'redacted', 'randoms', 'forum-discussion']);
+
+// Exact 16 base permissions for @everyone from bleed-roles-permissions.md
+const EVERYONE_BASE_PERMS = [
+  PermissionFlagsBits.CreateInstantInvite,
+  PermissionFlagsBits.AddReactions,
+  PermissionFlagsBits.Stream,
+  PermissionFlagsBits.ViewChannel,
+  PermissionFlagsBits.SendMessages,
+  PermissionFlagsBits.ReadMessageHistory,
+  PermissionFlagsBits.UseExternalEmojis,
+  PermissionFlagsBits.Connect,
+  PermissionFlagsBits.Speak,
+  PermissionFlagsBits.UseVAD,
+  PermissionFlagsBits.ChangeNickname,
+  PermissionFlagsBits.UseApplicationCommands,
+  PermissionFlagsBits.RequestToSpeak,
+  PermissionFlagsBits.UseExternalStickers,
+  PermissionFlagsBits.UseExternalSounds,
+  PermissionFlagsBits.SendVoiceMessages,
+];
 
 const BOOSTER_PERMS = [
-  PermissionFlagsBits.CreateInstantInvite,
-  PermissionFlagsBits.ChangeNickname,
+  ...EVERYONE_BASE_PERMS,
   PermissionFlagsBits.EmbedLinks,
   PermissionFlagsBits.AttachFiles,
-  PermissionFlagsBits.UseExternalEmojis,
-  PermissionFlagsBits.UseExternalStickers,
-  PermissionFlagsBits.AddReactions,
-  PermissionFlagsBits.SendVoiceMessages,
+  PermissionFlagsBits.CreatePublicThreads,
+  PermissionFlagsBits.CreatePrivateThreads,
+  PermissionFlagsBits.SendMessagesInThreads,
+  PermissionFlagsBits.UseEmbeddedActivities,
   PermissionFlagsBits.UseSoundboard,
 ];
 
-const KINGS_PERMS = [
+// Full bleed-style permission sets (without unchecked Admin sprawl)
+const STATION_CHIEF_PERMS = [
+  ...BOOSTER_PERMS,
   PermissionFlagsBits.ManageGuild,
   PermissionFlagsBits.ManageChannels,
+  PermissionFlagsBits.ManageRoles,
+  PermissionFlagsBits.ManageWebhooks,
   PermissionFlagsBits.ManageMessages,
   PermissionFlagsBits.ManageThreads,
+  PermissionFlagsBits.ManageEvents,
+  PermissionFlagsBits.CreateEvents,
+  PermissionFlagsBits.ManageExpressions,
+  PermissionFlagsBits.CreateExpressions,
+  PermissionFlagsBits.ManageNicknames,
   PermissionFlagsBits.KickMembers,
   PermissionFlagsBits.BanMembers,
   PermissionFlagsBits.ModerateMembers,
   PermissionFlagsBits.MuteMembers,
   PermissionFlagsBits.DeafenMembers,
   PermissionFlagsBits.MoveMembers,
+  PermissionFlagsBits.PrioritySpeaker,
+  PermissionFlagsBits.PinMessages,
+  PermissionFlagsBits.BypassSlowmode,
   PermissionFlagsBits.ViewAuditLog,
+  PermissionFlagsBits.ViewGuildInsights,
+  PermissionFlagsBits.MentionEveryone,
+  PermissionFlagsBits.SendPolls,
+];
+
+const HANDLER_PERMS = [
+  ...BOOSTER_PERMS,
+  PermissionFlagsBits.KickMembers,
+  PermissionFlagsBits.BanMembers,
+  PermissionFlagsBits.ModerateMembers,
+  PermissionFlagsBits.ManageMessages,
+  PermissionFlagsBits.ManageThreads,
+  PermissionFlagsBits.ManageNicknames,
+  PermissionFlagsBits.MuteMembers,
+  PermissionFlagsBits.DeafenMembers,
+  PermissionFlagsBits.MoveMembers,
+  PermissionFlagsBits.PrioritySpeaker,
+  PermissionFlagsBits.ManageEvents,
+  PermissionFlagsBits.CreateEvents,
+  PermissionFlagsBits.ManageExpressions,
+  PermissionFlagsBits.CreateExpressions,
+  PermissionFlagsBits.PinMessages,
+  PermissionFlagsBits.BypassSlowmode,
+  PermissionFlagsBits.ViewAuditLog,
+  PermissionFlagsBits.ViewGuildInsights,
+  PermissionFlagsBits.SendPolls,
+];
+
+const SPECIAL_PERMS = [
+  ...BOOSTER_PERMS,
+  PermissionFlagsBits.KickMembers,
+  PermissionFlagsBits.ModerateMembers,
+  PermissionFlagsBits.ManageMessages,
+  PermissionFlagsBits.ManageThreads,
+  PermissionFlagsBits.ManageNicknames,
+  PermissionFlagsBits.MuteMembers,
+  PermissionFlagsBits.DeafenMembers,
+  PermissionFlagsBits.MoveMembers,
+  PermissionFlagsBits.PrioritySpeaker,
+  PermissionFlagsBits.PinMessages,
+  PermissionFlagsBits.BypassSlowmode,
+  PermissionFlagsBits.ViewAuditLog,
+  PermissionFlagsBits.SendPolls,
+];
+
+const MODERATOR_PERMS = [
+  ...BOOSTER_PERMS,
+  PermissionFlagsBits.ModerateMembers,
+  PermissionFlagsBits.ManageMessages,
+  PermissionFlagsBits.ManageThreads,
+  PermissionFlagsBits.ManageNicknames,
+  PermissionFlagsBits.MuteMembers,
+  PermissionFlagsBits.DeafenMembers,
+  PermissionFlagsBits.MoveMembers,
+  PermissionFlagsBits.PinMessages,
+  PermissionFlagsBits.BypassSlowmode,
+  PermissionFlagsBits.ViewAuditLog,
+];
+
+const VOICE_CONTROL_PERMS = [
+  PermissionFlagsBits.Stream,
+  PermissionFlagsBits.Speak,
+  PermissionFlagsBits.MuteMembers,
+  PermissionFlagsBits.DeafenMembers,
+  PermissionFlagsBits.MoveMembers,
+  PermissionFlagsBits.UseVAD,
+  PermissionFlagsBits.UseSoundboard,
+  PermissionFlagsBits.UseExternalSounds,
+];
+
+const VERIFIER_PERMS = [
+  PermissionFlagsBits.ManageNicknames,
+  PermissionFlagsBits.ViewChannel,
+  PermissionFlagsBits.SendMessages,
+  PermissionFlagsBits.ReadMessageHistory,
 ];
 
 async function wipeTestServer(guild) {
@@ -172,10 +279,18 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
   const existingChannels = new Map(guild.channels.cache.map((c) => [c.name, c]));
 
   const desiredRoles = [
+    { name: 'Overseer', color: null, permissions: [PermissionFlagsBits.Administrator], hoist: true, reason: 'Supreme Staff (Admin)' },
+    { name: 'Director', color: null, permissions: [PermissionFlagsBits.Administrator], hoist: true, reason: 'Deputy Staff (Admin)' },
+    { name: 'Station Chief', color: null, permissions: STATION_CHIEF_PERMS, hoist: true, reason: 'Senior Management (like bleed)' },
+    { name: 'Handler', color: null, permissions: HANDLER_PERMS, hoist: true, reason: 'Head Moderator (like bleed Eternals)' },
+    { name: 'Special', color: null, permissions: SPECIAL_PERMS, hoist: true, reason: 'Trusted Staff (like bleed Primals, no Admin)' },
+    { name: 'Moderator', color: null, permissions: MODERATOR_PERMS, hoist: true, reason: 'Moderator (like bleed Mortals)' },
+    { name: 'Voice Control', color: null, permissions: VOICE_CONTROL_PERMS, hoist: true, reason: 'Voice Management only (like bleed)' },
+    { name: 'Verifier', color: null, permissions: VERIFIER_PERMS, hoist: true, reason: 'Member Verification (like bleed)' },
+    { name: 'Pic', color: null, permissions: [PermissionFlagsBits.AttachFiles], hoist: false, reason: 'Attach Files permission' },
+    { name: 'gif', color: null, permissions: [PermissionFlagsBits.EmbedLinks], hoist: false, reason: 'Embed Links permission' },
     ...(isTestWipe
       ? [
-          { name: 'Emperor', color: '#F59E0B', permissions: [PermissionFlagsBits.Administrator], hoist: true, reason: 'Owner / Top Admin' },
-          { name: 'KinGs', color: '#EF4444', permissions: KINGS_PERMS, hoist: true, reason: 'Protection & Upper Staff' },
           { name: 'Close Friends', color: '#38BDF8', permissions: [], hoist: true, reason: 'Friends' },
           { name: 'Crimson', color: '#EC4899', permissions: BOOSTER_PERMS, hoist: false, reason: 'Boost Nitro' },
           { name: 'Muted', color: null, permissions: [], hoist: false, reason: 'Punishment role (0 perms, channel overwrites)' },
@@ -235,13 +350,11 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
     console.log(`+ Created role: ${created.name}`);
   }
 
-  // Align KinGs, Crimson, and Muted base permissions on existing server (without overwriting Emperor)
+  // Align @everyone to bleed's 16 base permissions
+  await guild.roles.everyone.setPermissions(EVERYONE_BASE_PERMS, 'CIA Setup: bleed @everyone baseline').catch(() => {});
+
+  // Align Crimson and Muted base permissions on existing server (Emperor & KinGs are NEVER touched)
   if (!isTestWipe) {
-    const kingsRole = existingRoles.get('KinGs');
-    if (kingsRole?.editable) {
-      await kingsRole.setPermissions(KINGS_PERMS, 'CIA Setup: align KinGs upper staff perms');
-      console.log('~ Updated permissions on role: KinGs');
-    }
     const crimsonRole = existingRoles.get('Crimson');
     if (crimsonRole?.editable) {
       await crimsonRole.setPermissions(BOOSTER_PERMS, 'CIA Setup: align Crimson booster perks');
@@ -369,23 +482,101 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
     console.log(`+ Created log channel: #${created.name}`);
   }
 
-  // Apply bleed-inspired read-only overwrites on info channels
+  // Apply bleed-inspired internal channel overwrites (for @everyone, Muted, Pic, gif, Crimson, Staff, Voice Control)
+  const picRole = existingRoles.get('Pic');
+  const gifRole = existingRoles.get('gif');
+  const crimsonRole = existingRoles.get('Crimson');
+  const voiceCtrlRole = existingRoles.get('Voice Control');
+  const modRoles = ['Station Chief', 'Handler', 'Special', 'Moderator']
+    .map((n) => existingRoles.get(n))
+    .filter(Boolean);
+
   for (const ch of existingChannels.values()) {
     if (ch.isTextBased() && READ_ONLY_CHANNEL_NAMES.has(ch.name)) {
       await ch.permissionOverwrites.edit(
         guild.roles.everyone,
-        { ViewChannel: true, ReadMessageHistory: true, SendMessages: false, CreatePublicThreads: false },
-        { reason: 'CIA Setup: read-only info channel' }
+        {
+          ViewChannel: true,
+          ReadMessageHistory: true,
+          SendMessages: false,
+          AddReactions: false,
+          CreatePublicThreads: false,
+          CreatePrivateThreads: false,
+          SendMessagesInThreads: false,
+        },
+        { reason: 'CIA Setup: bleed-style read-only info channel' }
       );
-      console.log(`~ Set read-only overwrites on: #${ch.name}`);
+      if (mutedRole) {
+        await ch.permissionOverwrites.edit(
+          mutedRole,
+          { SendMessages: false, AddReactions: false },
+          { reason: 'CIA Setup: Muted deny' }
+        );
+      }
+      for (const mr of modRoles) {
+        await ch.permissionOverwrites.edit(
+          mr,
+          { ViewChannel: true, SendMessages: true, ManageMessages: true },
+          { reason: 'CIA Setup: Staff manage read-only channel' }
+        );
+      }
+      console.log(`~ Set bleed read-only overwrites on: #${ch.name}`);
     }
-    if (mutedRole && ch.type !== ChannelType.GuildCategory && PUBLIC_CHAT_CHANNEL_NAMES.has(ch.name)) {
+
+    if (ch.type !== ChannelType.GuildCategory && PUBLIC_CHAT_CHANNEL_NAMES.has(ch.name)) {
       await ch.permissionOverwrites.edit(
-        mutedRole,
-        { SendMessages: false, AddReactions: false, CreatePublicThreads: false, CreatePrivateThreads: false, SendMessagesInThreads: false },
-        { reason: 'CIA Setup: Muted role deny in public channels' }
+        guild.roles.everyone,
+        { ViewChannel: true, SendMessages: true, ReadMessageHistory: true },
+        { reason: 'CIA Setup: public chat baseline' }
       );
-      console.log(`~ Set Muted deny overwrites on: #${ch.name}`);
+      if (picRole) {
+        await ch.permissionOverwrites.edit(picRole, { AttachFiles: true }, { reason: 'CIA Setup: Pic AttachFiles' });
+      }
+      if (gifRole) {
+        await ch.permissionOverwrites.edit(gifRole, { EmbedLinks: true }, { reason: 'CIA Setup: gif EmbedLinks' });
+      }
+      if (crimsonRole) {
+        await ch.permissionOverwrites.edit(
+          crimsonRole,
+          { AttachFiles: true, EmbedLinks: true, UseExternalEmojis: true, UseExternalStickers: true },
+          { reason: 'CIA Setup: Booster media perks' }
+        );
+      }
+      if (mutedRole) {
+        await ch.permissionOverwrites.edit(
+          mutedRole,
+          { SendMessages: false, AddReactions: false, CreatePublicThreads: false, CreatePrivateThreads: false, SendMessagesInThreads: false },
+          { reason: 'CIA Setup: Muted role deny in public channels' }
+        );
+      }
+      for (const mr of modRoles) {
+        await ch.permissionOverwrites.edit(
+          mr,
+          { ManageMessages: true, ManageThreads: true, PinMessages: true },
+          { reason: 'CIA Setup: Staff chat moderation' }
+        );
+      }
+      console.log(`~ Set bleed chat overwrites on: #${ch.name}`);
+    }
+
+    if (ch.type === ChannelType.GuildVoice && ch.parent?.name !== 'Private') {
+      const isCreator = ch.name.includes('Creator') || ch.name.includes('𝐂𝐫𝐞𝐚𝐭𝐨𝐫');
+      await ch.permissionOverwrites.edit(
+        guild.roles.everyone,
+        { ViewChannel: true, Connect: true, Speak: !isCreator },
+        { reason: 'CIA Setup: bleed-style public/creator voice' }
+      );
+      if (mutedRole) {
+        await ch.permissionOverwrites.edit(mutedRole, { Connect: false, Speak: false }, { reason: 'CIA Setup: Muted voice deny' });
+      }
+      if (voiceCtrlRole) {
+        await ch.permissionOverwrites.edit(
+          voiceCtrlRole,
+          { MuteMembers: true, DeafenMembers: true, MoveMembers: true },
+          { reason: 'CIA Setup: Voice Control in voice channel' }
+        );
+      }
+      console.log(`~ Set bleed voice overwrites on: ${ch.name}`);
     }
   }
 
