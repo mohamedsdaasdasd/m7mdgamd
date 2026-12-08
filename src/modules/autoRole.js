@@ -1,7 +1,7 @@
 import { EmbedBuilder, Events } from 'discord.js';
 import { config } from '../config.js';
 
-const DEFAULT_AUTO_ROLE_NAMES = ['Members', 'Giveaway Ping', 'Streak Ping', 'Revive Ping'];
+const DEFAULT_AUTO_ROLE_NAMES = ['Members'];
 const WELCOME_CHANNEL_ID = '1053060601603174470'; // #talking
 
 /**
