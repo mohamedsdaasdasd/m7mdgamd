@@ -24,6 +24,7 @@ const TEST_GUILD_ID = '1131912311758651462'; // Evial Server
 const BASE_CATEGORIES = ['Information', 'chatter', '# - Voice', 'help', 'Private', 'Server Log'];
 
 const BASE_CHANNELS = [
+  { name: 'welcome', category: 'Information', type: ChannelType.GuildText },
   { name: 'rules', category: 'Information', type: ChannelType.GuildText },
   { name: 'news', category: 'Information', type: ChannelType.GuildText },
   { name: 'boost', category: 'Information', type: ChannelType.GuildText },
@@ -31,7 +32,6 @@ const BASE_CHANNELS = [
 
   { name: 'talking', category: 'chatter', type: ChannelType.GuildText },
   { name: 'commanding', category: 'chatter', type: ChannelType.GuildText },
-  { name: 'fishing', category: 'chatter', type: ChannelType.GuildText },
   { name: 'randoms', category: 'chatter', type: ChannelType.GuildText },
   { name: 'art', category: 'chatter', type: ChannelType.GuildText },
   { name: 'streaks', category: 'chatter', type: ChannelType.GuildText },
@@ -48,14 +48,15 @@ const BASE_CHANNELS = [
 
 const PRIVATE_CHANNELS = [
   { name: 'secret-chat', category: 'Private', type: ChannelType.GuildText },
-  { name: 'The White House', category: 'Private', type: ChannelType.GuildVoice },
-  { name: 'SOS', category: 'Private', type: ChannelType.GuildVoice },
-  { name: 'VIP', category: 'Private', type: ChannelType.GuildVoice },
-  { name: 'Ministry of War', category: 'Private', type: ChannelType.GuildVoice },
+  { name: 'War Room', category: 'Private', type: ChannelType.GuildVoice },
+  { name: 'Command Lounge', category: 'Private', type: ChannelType.GuildVoice },
+  { name: 'Safe House', category: 'Private', type: ChannelType.GuildVoice },
+  { name: 'Black Vault', category: 'Private', type: ChannelType.GuildVoice },
 ];
 
 // Only truly missing channels when applying to the existing CIA server
 const MISSING_CHANNELS_CIA = [
+  { name: 'welcome', category: '──── ୨୧ ────', type: ChannelType.GuildText },
   { name: 'roles', category: '──── ୨୧ ────', type: ChannelType.GuildText },
 ];
 
@@ -64,12 +65,11 @@ const LOG_CHANNELS = ['message-log', 'voice-log', 'member-log', 'mod-log', 'serv
 const UPPER_ROLE_NAMES = ['Overseer', 'Director', 'Station Chief', 'Handler', 'Special', 'Moderator'];
 
 // Bleed-inspired read-only info channels (members view, cannot send messages or threads)
-const READ_ONLY_CHANNEL_NAMES = new Set(['rules', 'news', 'boost', 'roles', 'control', 'level', 'support']);
+const READ_ONLY_CHANNEL_NAMES = new Set(['welcome', 'rules', 'news', 'boost', 'roles', 'control', 'level', 'support']);
 // Public chat channels where @everyone chats, Pic/gif/Crimson get media, Muted is denied, Staff moderates
 const PUBLIC_CHAT_CHANNEL_NAMES = new Set([
   'talking',
   'commanding',
-  'fishing',
   'redacted',
   'randoms',
   'art',
@@ -638,7 +638,7 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
       console.log('+ Enabled Community Server feature');
     }
 
-    const defaultChannelNames = ['rules', 'news', 'roles', 'talking', 'commanding', 'randoms', 'support'];
+    const defaultChannelNames = ['welcome', 'rules', 'news', 'roles', 'talking', 'commanding', 'randoms', 'support'];
     const defaultChannels = defaultChannelNames
       .map((name) => existingChannels.get(name)?.id)
       .filter(Boolean);
@@ -711,11 +711,10 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
     if (rulesCh?.isTextBased()) await rulesCh.send(buildRulesPanelPayload());
     if (rolesCh?.isTextBased()) {
       await rolesCh.send(buildColorsPanelPayload());
-      await rolesCh.send(buildRolesPanelPayload());
     }
     if (supportCh?.isTextBased()) await supportCh.send(buildTicketPanelPayload());
     if (controlCh?.isTextBased()) await controlCh.send(buildVoicePanelPayload());
-    console.log('[setup] Posted all interactive panels in #rules, #roles, #support, #control');
+    console.log('[setup] Posted panels in #rules, #roles (colors only), #support, #control');
   }
 
   console.log('[setup] Done!');

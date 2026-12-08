@@ -1,4 +1,5 @@
-import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+import { EmbedBuilder, SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+import { sendLog } from '../modules/logs.js';
 
 function checkHierarchy(interaction, targetMember) {
   if (!targetMember) return 'لم يتم العثور على هذا العضو في السيرفر.';
@@ -33,7 +34,19 @@ export const modCommands = [
         if (err) return interaction.reply({ content: err, ephemeral: true });
       }
       await interaction.guild.members.ban(user.id, { reason: `${interaction.user.tag}: ${reason}` });
-      return interaction.reply({ content: `تم حظر **${user.tag}**.\nالسبب: ${reason}` });
+      return interaction.reply({ content: `تم حظر **${user.tag}**.\nالسبب: ${reason}`, ephemeral: true });
+    },
+  },
+  {
+    data: new SlashCommandBuilder()
+      .setName('unban')
+      .setDescription('فك حظر عضو من السيرفر')
+      .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers)
+      .addStringOption((o) => o.setName('user_id').setDescription('آي دي العضو (User ID)').setRequired(true)),
+    async execute(interaction) {
+      const userId = interaction.options.getString('user_id', true).trim();
+      await interaction.guild.members.unban(userId, `Unbanned by ${interaction.user.tag}`);
+      return interaction.reply({ content: `تم فك الحظر عن \`${userId}\`.`, ephemeral: true });
     },
   },
   {
@@ -49,7 +62,88 @@ export const modCommands = [
       const err = checkHierarchy(interaction, target);
       if (err) return interaction.reply({ content: err, ephemeral: true });
       await target.kick(`${interaction.user.tag}: ${reason}`);
-      return interaction.reply({ content: `تم طرد **${target.user.tag}**.\nالسبب: ${reason}` });
+      await sendLog(
+        interaction.guild,
+        'mod',
+        new EmbedBuilder()
+          .setTitle('طرد عضو (Kick)')
+          .setColor(0xe67e22)
+          .addFields(
+            { name: 'العضو', value: `${target.user.tag} (\`${target.id}\`)`, inline: true },
+            { name: 'بواسطة', value: `${interaction.user}`, inline: true },
+            { name: 'السبب', value: reason }
+          )
+          .setTimestamp()
+      );
+      return interaction.reply({ content: `تم طرد **${target.user.tag}**.\nالسبب: ${reason}`, ephemeral: true });
+    },
+  },
+  {
+    data: new SlashCommandBuilder()
+      .setName('mute')
+      .setDescription('إعطاء ميوت كتابي وصوتي لعضو (رول Muted)')
+      .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+      .addUserOption((o) => o.setName('member').setDescription('العضو').setRequired(true))
+      .addStringOption((o) => o.setName('reason').setDescription('السبب').setRequired(false)),
+    async execute(interaction) {
+      const target = interaction.options.getMember('member');
+      const reason = interaction.options.getString('reason') ?? 'بدون سبب محدد';
+      const err = checkHierarchy(interaction, target);
+      if (err) return interaction.reply({ content: err, ephemeral: true });
+
+      const mutedRole = interaction.guild.roles.cache.find((r) => r.name === 'Muted');
+      if (!mutedRole) return interaction.reply({ content: 'رول `Muted` غير موجود في السيرفر.', ephemeral: true });
+
+      await target.roles.add(mutedRole, `${interaction.user.tag}: ${reason}`);
+      if (target.voice?.channel) await target.voice.disconnect('Muted').catch(() => {});
+
+      await sendLog(
+        interaction.guild,
+        'mod',
+        new EmbedBuilder()
+          .setTitle('ميوت عضو (Mute)')
+          .setColor(0xe74c3c)
+          .addFields(
+            { name: 'العضو', value: `${target} (\`${target.id}\`)`, inline: true },
+            { name: 'بواسطة', value: `${interaction.user}`, inline: true },
+            { name: 'السبب', value: reason }
+          )
+          .setTimestamp()
+      );
+      return interaction.reply({ content: `تم عمل ميوت لـ **${target.user.tag}**.\nالسبب: ${reason}`, ephemeral: true });
+    },
+  },
+  {
+    data: new SlashCommandBuilder()
+      .setName('unmute')
+      .setDescription('فك الميوت عن عضو (إزالة رول Muted + Timeout)')
+      .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+      .addUserOption((o) => o.setName('member').setDescription('العضو').setRequired(true)),
+    async execute(interaction) {
+      const target = interaction.options.getMember('member');
+      if (!target) return interaction.reply({ content: 'العضو غير موجود في السيرفر.', ephemeral: true });
+
+      const mutedRole = interaction.guild.roles.cache.find((r) => r.name === 'Muted');
+      if (mutedRole && target.roles.cache.has(mutedRole.id)) {
+        await target.roles.remove(mutedRole, `Unmuted by ${interaction.user.tag}`);
+      }
+      if (target.isCommunicationDisabled()) {
+        await target.timeout(null, `Unmuted by ${interaction.user.tag}`).catch(() => {});
+      }
+
+      await sendLog(
+        interaction.guild,
+        'mod',
+        new EmbedBuilder()
+          .setTitle('فك ميوت عضو (Unmute)')
+          .setColor(0x2ecc71)
+          .addFields(
+            { name: 'العضو', value: `${target} (\`${target.id}\`)`, inline: true },
+            { name: 'بواسطة', value: `${interaction.user}`, inline: true }
+          )
+          .setTimestamp()
+      );
+      return interaction.reply({ content: `تم فك الميوت عن **${target.user.tag}**.`, ephemeral: true });
     },
   },
   {
@@ -77,10 +171,11 @@ export const modCommands = [
       const ms = minutes === 0 ? null : minutes * 60 * 1000;
       await target.timeout(ms, `${interaction.user.tag}: ${reason}`);
       if (minutes === 0) {
-        return interaction.reply({ content: `تم فك الإسكات عن **${target.user.tag}**.` });
+        return interaction.reply({ content: `تم فك التايم أوت عن **${target.user.tag}**.`, ephemeral: true });
       }
       return interaction.reply({
         content: `تم إسكات **${target.user.tag}** لمدة **${minutes} دقيقة**.\nالسبب: ${reason}`,
+        ephemeral: true,
       });
     },
   },

@@ -33,6 +33,7 @@ export function setupAutoRole(client) {
 
     try {
       const welcomeChannel =
+        member.guild.channels.cache.find((ch) => ch.isTextBased() && ch.name === 'welcome') ??
         member.guild.channels.cache.get(WELCOME_CHANNEL_ID) ??
         member.guild.channels.cache.find((ch) => ch.isTextBased() && ch.name === 'talking');
       if (!welcomeChannel?.isTextBased()) return;

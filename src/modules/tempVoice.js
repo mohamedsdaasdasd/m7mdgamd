@@ -10,6 +10,7 @@ import {
   SlashCommandBuilder,
   TextInputBuilder,
   TextInputStyle,
+  UserSelectMenuBuilder,
 } from 'discord.js';
 
 const CREATOR_CHANNEL_ID = '1243990858236170310';
@@ -24,18 +25,23 @@ export function buildVoicePanelPayload() {
   const embed = new EmbedBuilder()
     .setTitle('التحكم في الروم الصوتي المؤقت')
     .setDescription(
-      'ادخل روم **Creator Channel** لإنشاء روم صوتي خاص بك تلقائياً، واستخدم الأزرار بالأسفل للتحكم فيه:'
+      'ادخل روم **Creator Channel** لإنشاء روم صوتي خاص بك بصلاحيات كاملة داخل روماتك فقط، واستخدم الأزرار بالأسفل للتحكم فيه:'
     )
     .setColor(0x5865f2);
 
-  const row = new ActionRowBuilder().addComponents(
+  const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId('cia:tv_lock').setLabel('قفل الروم').setStyle(ButtonStyle.Danger),
     new ButtonBuilder().setCustomId('cia:tv_unlock').setLabel('فتح الروم').setStyle(ButtonStyle.Success),
     new ButtonBuilder().setCustomId('cia:tv_rename').setLabel('تغيير الاسم').setStyle(ButtonStyle.Primary),
     new ButtonBuilder().setCustomId('cia:tv_limit').setLabel('تحديد العدد').setStyle(ButtonStyle.Secondary)
   );
 
-  return { embeds: [embed], components: [row] };
+  const row2 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('cia:tv_kick').setLabel('طرد عضو من الروم').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('cia:tv_delete').setLabel('حذف الروم').setStyle(ButtonStyle.Danger)
+  );
+
+  return { embeds: [embed], components: [row1, row2] };
 }
 
 export const tempVoiceCommand = {
@@ -55,7 +61,7 @@ export function setupTempVoice(client) {
       newState.channel &&
       (newState.channelId === CREATOR_CHANNEL_ID || CREATOR_CHANNEL_NAMES.has(newState.channel.name));
 
-    // 1. User joined Creator Channel -> create personal voice channel and move them
+    // 1. User joined Creator Channel -> create personal voice channel with FULL room-only perms
     if (joinedCreator && newState.member && !newState.member.user.bot) {
       try {
         const guild = newState.guild;
@@ -70,7 +76,19 @@ export function setupTempVoice(client) {
           permissionOverwrites: [
             {
               id: newState.member.id,
-              allow: [PermissionFlagsBits.Connect, PermissionFlagsBits.Speak, PermissionFlagsBits.MoveMembers],
+              allow: [
+                PermissionFlagsBits.ViewChannel,
+                PermissionFlagsBits.Connect,
+                PermissionFlagsBits.Speak,
+                PermissionFlagsBits.Stream,
+                PermissionFlagsBits.UseVAD,
+                PermissionFlagsBits.UseSoundboard,
+                PermissionFlagsBits.PrioritySpeaker,
+                PermissionFlagsBits.MuteMembers,
+                PermissionFlagsBits.DeafenMembers,
+                PermissionFlagsBits.MoveMembers,
+                PermissionFlagsBits.ManageChannels,
+              ],
             },
           ],
           reason: 'CIA Architect TempVoice',
@@ -142,6 +160,43 @@ export function setupTempVoice(client) {
         modal.addComponents(new ActionRowBuilder().addComponents(input));
         return interaction.showModal(modal);
       }
+
+      if (interaction.customId === 'cia:tv_kick') {
+        const userMenu = new UserSelectMenuBuilder()
+          .setCustomId(`cia:tv_kick_select:${voiceChannel.id}`)
+          .setPlaceholder('اختر العضو لطرده من الروم...')
+          .setMaxValues(1);
+        return interaction.reply({
+          content: 'اختر العضو الذي تريد فصله (Disconnect) من رومك:',
+          components: [new ActionRowBuilder().addComponents(userMenu)],
+          ephemeral: true,
+        });
+      }
+
+      if (interaction.customId === 'cia:tv_delete') {
+        tempRooms.delete(voiceChannel.id);
+        await interaction.reply({ content: 'تم حذف رومك الصوتي المؤقت.', ephemeral: true });
+        await voiceChannel.delete('Deleted by temp room owner').catch(() => {});
+        return;
+      }
+    }
+
+    if (interaction.isUserSelectMenu() && interaction.customId.startsWith('cia:tv_kick_select:')) {
+      const channelId = interaction.customId.split(':')[2];
+      const voiceChannel = interaction.guild.channels.cache.get(channelId);
+      if (!voiceChannel || tempRooms.get(channelId) !== interaction.user.id) {
+        return interaction.reply({ content: 'الروم غير متاح أو لست مالكه.', ephemeral: true });
+      }
+      const targetId = interaction.values[0];
+      if (targetId === interaction.user.id) {
+        return interaction.reply({ content: 'لا يمكنك طرد نفسك.', ephemeral: true });
+      }
+      const target = await interaction.guild.members.fetch(targetId).catch(() => null);
+      if (!target || target.voice?.channelId !== channelId) {
+        return interaction.reply({ content: 'هذا العضو غير موجود داخل رومك حالياً.', ephemeral: true });
+      }
+      await target.voice.disconnect(`Kicked from temp voice by ${interaction.user.tag}`);
+      return interaction.reply({ content: `تم فصل **${target.user.tag}** من الروم.`, ephemeral: true });
     }
 
     if (interaction.isModalSubmit() && interaction.customId.startsWith('cia:tv_modal_')) {
