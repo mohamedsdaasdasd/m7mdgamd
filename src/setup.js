@@ -1,4 +1,4 @@
-import { ChannelType, PermissionFlagsBits } from 'discord.js';
+import { AutoModerationActionType, AutoModerationRuleEventType, AutoModerationRuleTriggerType, ChannelType, PermissionFlagsBits } from 'discord.js';
 import {
   COLOR_ROLES,
   GAME_ROLES,
@@ -39,12 +39,44 @@ const PRIVATE_CHANNELS = [
   { name: 'Ministry of War', category: 'Private', type: ChannelType.GuildVoice },
 ];
 
+// Only truly missing channels when applying to the existing CIA server
 const MISSING_CHANNELS_CIA = [
-  { name: 'roles', category: 'Information', type: ChannelType.GuildText },
+  { name: 'roles', category: '──── ୨୧ ────', type: ChannelType.GuildText },
 ];
 
 const LOG_CHANNELS = ['message-log', 'voice-log', 'member-log', 'mod-log', 'server-log', 'ticket-log'];
 const UPPER_ROLE_NAMES = ['Emperor', 'KinGs'];
+
+// Bleed-inspired read-only info channels (members view, cannot send messages)
+const READ_ONLY_CHANNEL_NAMES = new Set(['rules', 'news', 'boost', 'roles', 'control', 'level']);
+// Public chat channels where Muted role is explicitly denied send/react/speak
+const PUBLIC_CHAT_CHANNEL_NAMES = new Set(['talking', 'commanding', 'fishing', 'redacted', 'randoms', 'support', 'forum-discussion']);
+
+const BOOSTER_PERMS = [
+  PermissionFlagsBits.CreateInstantInvite,
+  PermissionFlagsBits.ChangeNickname,
+  PermissionFlagsBits.EmbedLinks,
+  PermissionFlagsBits.AttachFiles,
+  PermissionFlagsBits.UseExternalEmojis,
+  PermissionFlagsBits.UseExternalStickers,
+  PermissionFlagsBits.AddReactions,
+  PermissionFlagsBits.SendVoiceMessages,
+  PermissionFlagsBits.UseSoundboard,
+];
+
+const KINGS_PERMS = [
+  PermissionFlagsBits.ManageGuild,
+  PermissionFlagsBits.ManageChannels,
+  PermissionFlagsBits.ManageMessages,
+  PermissionFlagsBits.ManageThreads,
+  PermissionFlagsBits.KickMembers,
+  PermissionFlagsBits.BanMembers,
+  PermissionFlagsBits.ModerateMembers,
+  PermissionFlagsBits.MuteMembers,
+  PermissionFlagsBits.DeafenMembers,
+  PermissionFlagsBits.MoveMembers,
+  PermissionFlagsBits.ViewAuditLog,
+];
 
 async function wipeTestServer(guild) {
   if (guild.id !== TEST_GUILD_ID) {
@@ -71,6 +103,57 @@ async function wipeTestServer(guild) {
   console.log('[wipe] Test server wiped cleanly.');
 }
 
+async function ensureAutoModRules(guild, modLogChannel, { apply = false } = {}) {
+  const existing = await guild.autoModerationRules.fetch().catch(() => new Map());
+  const existingNames = new Set([...existing.values()].map((r) => r.name));
+
+  const desiredRules = [
+    {
+      name: 'CIA: Block Suspected Spam',
+      eventType: AutoModerationRuleEventType.MessageSend,
+      triggerType: AutoModerationRuleTriggerType.Spam,
+      actions: [
+        { type: AutoModerationActionType.BlockMessage },
+        ...(modLogChannel ? [{ type: AutoModerationActionType.SendAlertMessage, metadata: { channel: modLogChannel.id } }] : []),
+      ],
+    },
+    {
+      name: 'CIA: Block Discord Invites',
+      eventType: AutoModerationRuleEventType.MessageSend,
+      triggerType: AutoModerationRuleTriggerType.Keyword,
+      triggerMetadata: {
+        regexPatterns: ['https?://(www\\.)?(discord\\.gg|discord\\.com/invite)/[A-Za-z0-9-]+', 'discord\\.gg/[A-Za-z0-9-]+'],
+      },
+      actions: [
+        { type: AutoModerationActionType.BlockMessage },
+        ...(modLogChannel ? [{ type: AutoModerationActionType.SendAlertMessage, metadata: { channel: modLogChannel.id } }] : []),
+      ],
+    },
+    {
+      name: 'CIA: Block Mention Spam (20+)',
+      eventType: AutoModerationRuleEventType.MessageSend,
+      triggerType: AutoModerationRuleTriggerType.MentionSpam,
+      triggerMetadata: { mentionTotalLimit: 20, mentionRaidProtectionEnabled: true },
+      actions: [
+        { type: AutoModerationActionType.BlockMessage },
+        { type: AutoModerationActionType.Timeout, metadata: { durationSeconds: 600 } },
+        ...(modLogChannel ? [{ type: AutoModerationActionType.SendAlertMessage, metadata: { channel: modLogChannel.id } }] : []),
+      ],
+    },
+  ];
+
+  const toCreate = desiredRules.filter((r) => !existingNames.has(r.name));
+  console.log(`[setup] AutoMod rules to create (${toCreate.length}): ${toCreate.map((r) => r.name).join(', ') || 'None'}`);
+
+  if (!apply) return;
+  for (const rule of toCreate) {
+    await guild.autoModerationRules
+      .create({ ...rule, enabled: true, reason: 'CIA Setup: bleed-inspired AutoMod' })
+      .then(() => console.log(`+ Created AutoMod rule: ${rule.name}`))
+      .catch((err) => console.warn(`! AutoMod rule "${rule.name}" skipped: ${err.message}`));
+  }
+}
+
 export async function runSetup(guild, { apply = false, wipeTest = false } = {}) {
   const isTestWipe = wipeTest && guild.id === TEST_GUILD_ID;
 
@@ -92,23 +175,10 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
     ...(isTestWipe
       ? [
           { name: 'Emperor', color: '#F59E0B', permissions: [PermissionFlagsBits.Administrator], hoist: true, reason: 'Owner / Top Admin' },
-          {
-            name: 'KinGs',
-            color: '#EF4444',
-            permissions: [
-              PermissionFlagsBits.ManageGuild,
-              PermissionFlagsBits.ManageChannels,
-              PermissionFlagsBits.ManageMessages,
-              PermissionFlagsBits.KickMembers,
-              PermissionFlagsBits.BanMembers,
-              PermissionFlagsBits.ModerateMembers,
-              PermissionFlagsBits.ViewAuditLog,
-            ],
-            hoist: true,
-            reason: 'Protection & Upper Staff',
-          },
+          { name: 'KinGs', color: '#EF4444', permissions: KINGS_PERMS, hoist: true, reason: 'Protection & Upper Staff' },
           { name: 'Close Friends', color: '#38BDF8', permissions: [], hoist: true, reason: 'Friends' },
-          { name: 'Crimson', color: '#EC4899', permissions: [], hoist: false, reason: 'Boost Nitro' },
+          { name: 'Crimson', color: '#EC4899', permissions: BOOSTER_PERMS, hoist: false, reason: 'Boost Nitro' },
+          { name: 'Muted', color: null, permissions: [], hoist: false, reason: 'Punishment role (0 perms, channel overwrites)' },
         ]
       : []),
     { name: 'Shadow Access', color: '#475569', permissions: [], hoist: false, reason: 'إظهار الرومات المخفية بدون تعديل' },
@@ -123,12 +193,29 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
   const channelsToCreate = channelsSource.filter((c) => !existingChannels.has(c.name));
   const logsToCreate = LOG_CHANNELS.filter((name) => !existingChannels.has(name));
 
+  const readOnlyTargets = [...guild.channels.cache.values()].filter(
+    (ch) => ch.isTextBased() && READ_ONLY_CHANNEL_NAMES.has(ch.name)
+  );
+  const publicChatTargets = [...guild.channels.cache.values()].filter(
+    (ch) => ch.type !== ChannelType.GuildCategory && PUBLIC_CHAT_CHANNEL_NAMES.has(ch.name)
+  );
+  const hiddenTargets = [...guild.channels.cache.values()].filter(
+    (ch) =>
+      ch.type !== ChannelType.GuildCategory &&
+      (ch.name.includes('𝑺̲𝑬̲𝑪̲𝑹̲𝑻̲') || ch.parent?.name === 'Private' || ch.parent?.name === 'Server Log')
+  );
+
   console.log('');
   console.log(`[setup] Guild: ${guild.name} (${guild.id})`);
   console.log(`[setup] Mode: ${apply ? 'APPLY (LIVE CHANGES)' : 'DRY-RUN (NO CHANGES)'}`);
   console.log(`[setup] Roles to create (${rolesToCreate.length}): ${rolesToCreate.map((r) => r.name).join(', ') || 'None'}`);
-  console.log(`[setup] Channels to create (${channelsToCreate.length}): ${channelsToCreate.map((c) => c.name).join(', ') || 'None'}`);
+  console.log(`[setup] Missing channels to create (${channelsToCreate.length}): ${channelsToCreate.map((c) => c.name).join(', ') || 'None'}`);
   console.log(`[setup] Log channels to create (${logsToCreate.length}): ${logsToCreate.join(', ') || 'None'}`);
+  console.log(`[setup] Read-only channel overwrites (${readOnlyTargets.length}): ${readOnlyTargets.map((c) => c.name).join(', ') || 'None'}`);
+  console.log(`[setup] Muted deny overwrites (${publicChatTargets.length}): ${publicChatTargets.map((c) => c.name).join(', ') || 'None'}`);
+  console.log(`[setup] Hidden channels for Shadow Access (${hiddenTargets.length}): ${hiddenTargets.map((c) => c.name).join(', ') || 'None'}`);
+
+  await ensureAutoModRules(guild, existingChannels.get('mod-log'), { apply: false });
 
   if (!apply) {
     console.log('');
@@ -148,8 +235,28 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
     console.log(`+ Created role: ${created.name}`);
   }
 
+  // Align KinGs, Crimson, and Muted base permissions on existing server (without overwriting Emperor)
+  if (!isTestWipe) {
+    const kingsRole = existingRoles.get('KinGs');
+    if (kingsRole?.editable) {
+      await kingsRole.setPermissions(KINGS_PERMS, 'CIA Setup: align KinGs upper staff perms');
+      console.log('~ Updated permissions on role: KinGs');
+    }
+    const crimsonRole = existingRoles.get('Crimson');
+    if (crimsonRole?.editable) {
+      await crimsonRole.setPermissions(BOOSTER_PERMS, 'CIA Setup: align Crimson booster perks');
+      console.log('~ Updated permissions on role: Crimson');
+    }
+    const mutedRole = existingRoles.get('Muted');
+    if (mutedRole?.editable) {
+      await mutedRole.setPermissions([], 'CIA Setup: Muted = 0 base permissions (channel overwrites)');
+      console.log('~ Cleared base permissions on role: Muted');
+    }
+  }
+
   const upperRoles = UPPER_ROLE_NAMES.map((n) => existingRoles.get(n)).filter(Boolean);
   const shadowRole = existingRoles.get('Shadow Access');
+  const mutedRole = existingRoles.get('Muted');
 
   if (isTestWipe) {
     for (const catName of BASE_CATEGORIES) {
@@ -186,9 +293,15 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
   }
 
   for (const ch of channelsToCreate) {
-    const parent = [...guild.channels.cache.values()].find(
+    // Prefer category that already contains #rules if creating #roles on CIA
+    let parent = [...guild.channels.cache.values()].find(
       (c) => c.type === ChannelType.GuildCategory && c.name.toLowerCase() === ch.category.toLowerCase()
     );
+    if (!isTestWipe && ch.name === 'roles') {
+      const rulesCh = existingChannels.get('rules');
+      if (rulesCh?.parent) parent = rulesCh.parent;
+    }
+
     const isPrivate = ch.category === 'Private';
     const overwrites = isPrivate
       ? [
@@ -256,13 +369,33 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
     console.log(`+ Created log channel: #${created.name}`);
   }
 
-  if (shadowRole && !isTestWipe) {
-    const hiddenTargets = guild.channels.cache.filter(
-      (ch) =>
+  // Apply bleed-inspired read-only overwrites on info channels
+  for (const ch of existingChannels.values()) {
+    if (ch.isTextBased() && READ_ONLY_CHANNEL_NAMES.has(ch.name)) {
+      await ch.permissionOverwrites.edit(
+        guild.roles.everyone,
+        { ViewChannel: true, ReadMessageHistory: true, SendMessages: false, CreatePublicThreads: false },
+        { reason: 'CIA Setup: read-only info channel' }
+      );
+      console.log(`~ Set read-only overwrites on: #${ch.name}`);
+    }
+    if (mutedRole && ch.type !== ChannelType.GuildCategory && PUBLIC_CHAT_CHANNEL_NAMES.has(ch.name)) {
+      await ch.permissionOverwrites.edit(
+        mutedRole,
+        { SendMessages: false, AddReactions: false, CreatePublicThreads: false, CreatePrivateThreads: false, SendMessagesInThreads: false },
+        { reason: 'CIA Setup: Muted role deny in public channels' }
+      );
+      console.log(`~ Set Muted deny overwrites on: #${ch.name}`);
+    }
+  }
+
+  if (shadowRole) {
+    for (const ch of existingChannels.values()) {
+      const isHidden =
         ch.type !== ChannelType.GuildCategory &&
-        (ch.name.includes('𝑺̲𝑬̲𝑪̲𝑹̲𝑻̲') || ch.parent?.name === 'Private' || ch.parent?.name === 'Server Log')
-    );
-    for (const ch of hiddenTargets.values()) {
+        (ch.name.includes('𝑺̲𝑬̲𝑪̲𝑹̲𝑻̲') || ch.parent?.name === 'Private' || ch.parent?.name === 'Server Log');
+      if (!isHidden) continue;
+
       const perms =
         ch.type === ChannelType.GuildVoice
           ? { ViewChannel: true, Connect: true, Speak: true }
@@ -271,6 +404,8 @@ export async function runSetup(guild, { apply = false, wipeTest = false } = {}) 
       console.log(`~ Granted Shadow Access on: ${ch.name}`);
     }
   }
+
+  await ensureAutoModRules(guild, existingChannels.get('mod-log'), { apply: true });
 
   // Post interactive panels on fresh test server
   if (isTestWipe) {

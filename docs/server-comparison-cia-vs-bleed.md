@@ -1,6 +1,8 @@
 # مقارنة: CIA (725429161472032839) ضد bleed (711340665132417066)
 
 > تاريخ القياس: 7 ديسمبر 2026 — القراءة تمت من نفس حساب الديسكورد، بدون أي كتابة أو تعديل في أي سيرفر.
+>
+> **ملاحظة:** قسم "الرولز" في آخر الملف ده اقتراح قديم — التصميم المعتمد هو [blueprint-v0.4.md](./blueprint-v0.4.md) (38 رول، بدون Levels). مصفوفة صلاحيات bleed الكاملة: [bleed-roles-permissions.md](./bleed-roles-permissions.md) · صلاحيات كل رتبة داخل كل روم: [bleed-channel-permissions.md](./bleed-channel-permissions.md).
 
 ---
 
