@@ -1,7 +1,7 @@
 # خطة تطوير سيرفر CIA وبناء البوت المخصص
 
 > **السيرفر المستهدف:** CIA (`725429161472032839`)
-> **السيرفر التجريبي:** Evial Server (`1131912311758651462`) — شغال عليه البوت 24/7 عبر `bot-hosting.net`
+> **السيرفر التجريبي:** Evial Server (`1131912311758651462`) — استُخدم في الاختبار قبل النقل لسيرفر CIA.
 > **المرجع:** ملفات `bleed` في `docs/` (`bleed-roles-permissions.md`, `bleed-channel-permissions.md`, `bleed-automod.md`, `bleed-bots-report.md`)
 > **المبدأ:** الإبقاء على الرومات والرولز الحالية في CIA، إضافة الناقص فقط، وتطبيق صلاحيات وقواعد أمان مستوحاة من `bleed` بدون فوضى التكرار.
 
@@ -52,7 +52,7 @@
 
 ## 3) البوتات و AutoMod
 
-- **البوت الأساسي:** **`CIA Architect`** (مبني في `src/` ومرفوع على `bot-hosting.net` 24/7).
+- **البوت الأساسي:** **`Rukia`** (الاسم القديم `CIA Architect`) — مبني في `src/` ومستضاف 24/7 على **SillyDev**.
 - **الحماية:** بوت **`Security`** + **3 قواعد AutoMod** (منع السبام، منع روابط `discord.gg/`, منع منشن سبام 20+ مع تايم أوت 10 دقائق + تنبيه `#mod-log`).
 - **الموسيقى:** الاعتماد على بوتات الموسيقى الموجودة في السيرفر.
 - **التنظيف المقترح لاحقاً (بعد موافقتك):** إزالة `Groovy` (متوقف منذ 2021) و`InviteLogger` المكرر.
@@ -62,6 +62,6 @@
 ## 4) حالة التنفيذ
 - [x] بناء `CIA Architect` (`bot.js`, `setup.js`, `moderation.js`, `admin.js`, `engagement.js`, `rules.js`, `autoRole.js`, `logs.js`, `selfRoles.js`, `tickets.js`, `tempVoice.js`).
 - [x] فحص سيرفر CIA (`data/server-structure.json`) بدون تعديل.
-- [x] اختبار كامل على `Evial Server` (`1131912311758651462`) ورفع البوت 24/7 على `bot-hosting.net`.
+- [x] اختبار كامل على `Evial Server` (`1131912311758651462`) ثم رفع البوت 24/7 على **SillyDev**.
 - [x] تحديث `src/setup.js` ليتطابق مع صلاحيات الرتب والـ Channel Overwrites و AutoMod من مرجع `bleed`.
-- [ ] مراجعة `npm run setup` (dry-run) على CIA ثم الموافقة على التطبيق (`--apply`) ونقل `GUILD_ID` في الاستضافة إلى `725429161472032839`.
+- [ ] مراجعة `npm run setup` (dry-run) على CIA ثم الموافقة على التطبيق (`--apply`). `GUILD_ID` على SillyDev مضبوط بالفعل على `725429161472032839`.
